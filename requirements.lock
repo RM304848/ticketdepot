@@ -1,0 +1,9 @@
+# Exact versions of everything ticketdepot needs to run (not tests, not the Mac app).
+# Taken from the tested .venv; macOS-only packages are left out.
+# The Dockerfile installs exactly this list; `pip check` fails the build if anything is missing.
+# The tray icon (pystray, pillow) is left out: the container runs with --no-tray.
+duckdb==1.5.6
+pymupdf==1.28.2
+pypdf==6.19.0
+truststore==0.10.4
+tzdata==2026.4

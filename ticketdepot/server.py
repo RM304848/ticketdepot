@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import os
 import re
 import secrets
 import sys
@@ -34,7 +35,10 @@ class Server(ThreadingHTTPServer):
         self.api = api
         self.token = secrets.token_urlsafe(24)
         self.on_quit = self.shutdown  # the launcher replaces this to also stop the tray icon
-        super().__init__(("127.0.0.1", port), _Handler)
+        # In a container the server must listen on 0.0.0.0 (TICKETDEPOT_HOST); Docker
+        # then publishes the port on 127.0.0.1 only. The Host check below is unchanged.
+        host = os.environ.get("TICKETDEPOT_HOST", "127.0.0.1")
+        super().__init__((host, port), _Handler)
 
     def quit_soon(self) -> None:
         """Quit after the current response is out (shutdown() must not run on a request thread)."""
