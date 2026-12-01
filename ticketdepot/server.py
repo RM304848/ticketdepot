@@ -4,10 +4,15 @@ Other websites open in the same browser can send requests to 127.0.0.1 too, so:
 - every request must carry our own Host header (blocks DNS rebinding);
 - every POST must carry the per-launch token that only our page knows, and no
   foreign Origin.
+The one exception is POST /teilen, the upload a phone's share sheet uses (an iPhone
+Shortcut; see README). A Shortcut cannot know the token, but it sends no Origin either,
+while a browser always names the page a form comes from. So /teilen takes requests
+without an Origin, or from our own page, and refuses any other site.
 """
 
 from __future__ import annotations
 
+import base64
 import json
 import mimetypes
 import os
@@ -15,9 +20,13 @@ import re
 import secrets
 import sys
 import threading
+from email import policy
+from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote
+
+SHARE_LIMIT = 40 * 1024 * 1024  # a few ticket PDFs at once; refuse anything bigger unread
 
 from . import __version__
 from .api import Api
@@ -85,6 +94,8 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(200, body, mimetypes.guess_type(file.name)[0] or "application/octet-stream")
 
     def do_POST(self):
+        if self.path.split("?")[0] == "/teilen":
+            return self._share()
         origin = self.headers.get("Origin")
         if (
             not self._host_ok()
@@ -105,6 +116,37 @@ class _Handler(BaseHTTPRequestHandler):
         except Exception as e:  # surfaced in the UI
             result, status = {"error": f"{type(e).__name__}: {e}"}, 500
         self._send(status, json.dumps(result).encode(), "application/json")
+
+    def _share(self):
+        """PDFs from a phone's share sheet: multipart/form-data, one or more files in "pdf".
+
+        Answers in plain text for the Shortcut to show; a browser (Accept: text/html) is
+        sent back to the list instead, with the result as a message.
+        """
+        origin = self.headers.get("Origin")
+        if not self._host_ok() or (origin is not None and origin not in self._own_origins()):
+            return self.send_error(403)
+        length = int(self.headers.get("Content-Length") or 0)
+        content_type = self.headers.get("Content-Type", "")
+        if length > SHARE_LIMIT:
+            return self.send_error(413)
+        if not content_type.startswith("multipart/form-data"):
+            return self.send_error(415)
+        form = BytesParser(policy=policy.default).parsebytes(
+            f"Content-Type: {content_type}\r\n\r\n".encode() + self.rfile.read(length))
+        messages = []
+        for part in form.iter_parts() if form.is_multipart() else []:
+            if part.get_param("name", header="content-disposition") != "pdf":
+                continue
+            data = part.get_payload(decode=True) or b""
+            name = part.get_filename() or "ticket.pdf"
+            messages.append(self.server.api.import_pdf(name, base64.b64encode(data).decode())["message"])
+        if not messages:
+            messages = ["Keine PDF erhalten: Das Formularfeld muss „pdf“ heißen."]
+        text = "\n".join(messages)
+        if "text/html" in self.headers.get("Accept", ""):
+            return self._send(303, b"", "text/plain", {"Location": f"/?geteilt={quote(text)}"})
+        self._send(200, text.encode(), "text/plain; charset=utf-8")
 
     def _own_origins(self) -> tuple[str, ...]:
         port = self.server.port

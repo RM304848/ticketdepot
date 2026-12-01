@@ -1,5 +1,6 @@
 """Static checks on the UI files."""
 
+import json
 import re
 from pathlib import Path
 
@@ -80,3 +81,52 @@ def test_external_links_open_safely():
         text = (UI / name).read_text(encoding="utf-8")
         for m in re.finditer(r'target[:=]\s*"_blank"', text):
             assert "noopener" in text[m.start() : m.start() + 120], name
+
+
+# --- installable app (manifest, icons, service worker) ------------------------------------------
+
+MANIFEST = json.loads((UI / "manifest.json").read_text(encoding="utf-8"))
+
+
+def test_manifest_makes_an_installable_standalone_app():
+    assert MANIFEST["display"] == "standalone" and MANIFEST["start_url"] == MANIFEST["scope"] == "/"
+    sizes = {(i["sizes"], i["purpose"]) for i in MANIFEST["icons"]}
+    assert {("192x192", "any"), ("512x512", "any"), ("512x512", "maskable")} <= sizes
+    html = (UI / "index.html").read_text(encoding="utf-8")
+    for tag in ('rel="manifest" href="manifest.json"', 'rel="apple-touch-icon"', "viewport-fit=cover",
+                'name="apple-mobile-web-app-capable"', 'name="theme-color"'):
+        assert tag in html, tag
+
+
+def test_icons_exist_in_their_stated_size():
+    from PIL import Image
+
+    for icon in MANIFEST["icons"]:
+        path = UI / icon["src"].lstrip("/")
+        assert path.is_file(), icon["src"]
+        if icon["type"] == "image/png":
+            n = int(icon["sizes"].split("x")[0])
+            assert Image.open(path).size == (n, n), icon["src"]
+    assert Image.open(UI / "icons" / "apple-touch-icon.png").size == (180, 180)
+    # iOS rounds the corners itself and shows transparency as black: no alpha there.
+    assert Image.open(UI / "icons" / "apple-touch-icon.png").mode == "RGB"
+
+
+def test_manifest_colors_are_the_light_page_background():
+    # Splash screen and title bar before the page has loaded; the page then sets
+    # theme-color from --bg itself (app.js), so the colors still live in style.css.
+    assert MANIFEST["background_color"] == MANIFEST["theme_color"] == _theme(dark=False)["--bg"]
+
+
+def test_service_worker_caches_only_the_offline_page():
+    sw = (UI / "sw.js").read_text(encoding="utf-8")
+    assert re.findall(r"\.add(?:All)?\(([^)]*)\)", sw) == ['"/offline.html"']
+    assert "/api/" not in sw  # API answers (tickets, amounts) never pass through a cache
+    share = MANIFEST["share_target"]
+    assert share["action"] == "/teilen" and share["method"] == "POST" and "/teilen" in sw
+
+
+def test_phone_fields_are_large_enough_not_to_zoom():
+    coarse = re.search(r"@media \(pointer: coarse\) \{(.*?)\n\}", CSS, re.S)[1]
+    assert "input, select, textarea { font-size: 16px; }" in coarse
+    assert "env(safe-area-inset-bottom)" in CSS

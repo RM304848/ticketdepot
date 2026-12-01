@@ -7,6 +7,22 @@ GitHub-Release (`packaging/release_notes.py`), ohne ihn bricht der Release ab.
 
 ## Unveröffentlicht
 
+- **Auf dem Telefon als App:** Ticketdepot lässt sich auf den Startbildschirm
+  legen (iPhone: Safari › Teilen › „Zum Home-Bildschirm“; Android: Chrome ›
+  „App installieren“) und öffnet dann ohne Browserleiste, mit eigenem Symbol.
+  Eingabefelder sind auf dem Telefon groß genug, dass das iPhone nicht mehr
+  hineinzoomt, Knöpfe lassen sich leichter treffen, und nichts verschwindet
+  unter der Kamera-Aussparung.
+- **Tickets aus anderen Apps teilen:** Auf Android steht die installierte App im
+  „Teilen“-Menü für PDFs, etwa aus der Mail oder dem DB Navigator. Auf dem iPhone
+  bringt ein Kurzbefehl „An Ticketdepot“ dasselbe ins Teilen-Menü; wie man ihn
+  einmal einrichtet, steht im README unter „Auf dem Telefon“. Ohne Kurzbefehl holt
+  „PDF importieren“ das Ticket aus der Dateien-App.
+- **Server nicht erreichbar:** Statt einer Fehlerseite des Browsers sagt
+  Ticketdepot, dass der Server gerade nicht antwortet, mit „Erneut versuchen“.
+  Installieren, Teilen und diese Seite brauchen eine HTTPS-Adresse (oder den
+  Rechner selbst).
+
 - **Mac:** Das Symbol in der Menüleiste ist jetzt ein schlichtes Ticket wie die
   anderen Symbole dort und passt sich hellem und dunklem Modus an. Darüber
   „Öffnen“ und „Beenden“.

@@ -4,6 +4,7 @@ import http.client
 import json
 import re
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -90,3 +91,65 @@ def test_quit_really_ends_serve_forever(tmp_path, monkeypatch):
     t.join(3)
     assert not t.is_alive()
     srv.server_close()
+
+
+def test_installable_app_files_are_served_with_their_types(server):
+    for path, kind in (("/manifest.json", "application/json"), ("/sw.js", "text/javascript"),
+                       ("/offline.html", "text/html"), ("/icons/icon-192.png", "image/png"),
+                       ("/icons/apple-touch-icon.png", "image/png")):
+        status, headers, _ = request(server, "GET", path)
+        assert status == 200 and headers["Content-Type"].startswith(kind), path
+
+
+TICKET = Path(__file__).parent.parent / "testdaten" / "Ticket_900000000808_14.08.2026__TEST_08_hin_und_rueck.pdf"
+
+
+def _share(srv, files, headers=None, host=None):
+    """POST /teilen as an iPhone Shortcut sends it: multipart, no Origin, no token."""
+    grenze = "----teilen"
+    body = b"".join(
+        f'--{grenze}\r\nContent-Disposition: form-data; name="{feld}"; filename="{name}"\r\n'
+        f"Content-Type: application/pdf\r\n\r\n".encode() + inhalt + b"\r\n"
+        for feld, name, inhalt in files) + f"--{grenze}--\r\n".encode()
+    con = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=10)
+    con.putrequest("POST", "/teilen", skip_host=True)
+    con.putheader("Host", host or f"127.0.0.1:{srv.port}")
+    for k, v in {"Content-Type": f"multipart/form-data; boundary={grenze}",
+                 "Content-Length": str(len(body)), **(headers or {})}.items():
+        con.putheader(k, v)
+    con.endheaders(body)
+    res = con.getresponse()
+    return res.status, dict(res.getheaders()), res.read()
+
+
+def test_a_shortcut_shares_a_ticket_without_token(server):
+    status, headers, body = _share(server, [("pdf", "geteilt.pdf", TICKET.read_bytes())])
+    assert status == 200 and headers["Content-Type"].startswith("text/plain")
+    assert body.decode().startswith("Auftrag 900000000808 (") and body.decode().endswith("importiert.")
+    fahrten = len(server.api.overview()["journeys"])
+    assert fahrten
+    # Shared again: recognised, not doubled.
+    _, _, again = _share(server, [("pdf", "geteilt.pdf", TICKET.read_bytes())])
+    assert again.decode().endswith("aktualisiert.") and len(server.api.overview()["journeys"]) == fahrten
+
+
+def test_sharing_refuses_other_sites_and_hosts(server):
+    pdf = [("pdf", "x.pdf", TICKET.read_bytes())]
+    assert _share(server, pdf, headers={"Origin": "https://example.org"})[0] == 403
+    assert _share(server, pdf, headers={"Origin": "null"})[0] == 403
+    assert _share(server, pdf, host="example.org")[0] == 403
+    assert not server.api.overview()["journeys"]
+
+
+def test_sharing_says_what_went_wrong(server):
+    status, _, body = _share(server, [("datei", "x.pdf", TICKET.read_bytes())])
+    assert status == 200 and "„pdf“" in body.decode()
+    status, _, body = _share(server, [("pdf", "rechnung.pdf", b"not a ticket")])
+    assert status == 200 and "rechnung.pdf" in body.decode()
+    assert not server.api.overview()["journeys"]
+
+
+def test_a_browser_share_returns_to_the_list(server):
+    status, headers, _ = _share(server, [("pdf", "x.pdf", TICKET.read_bytes())],
+                                headers={"Accept": "text/html", "Origin": f"http://127.0.0.1:{server.port}"})
+    assert status == 303 and headers["Location"].startswith("/?geteilt=")

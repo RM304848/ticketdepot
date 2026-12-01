@@ -18,6 +18,41 @@ Die App ist nicht signiert, deshalb warnt das System beim ersten Start:
 
 Beenden über **Beenden** oben rechts auf der Seite oder das Symbol in der Taskleiste bzw. Menüleiste. Die App hat kein Dock-Symbol – vor dem Löschen oder Aktualisieren so beenden. Ein zweiter Start öffnet nur den Browser zur laufenden App. Hell oder dunkel: folgt dem Gerät; der Knopf ◐ / ☀ / ☾ oben rechts legt es fest. Daten: `%APPDATA%\Ticketdepot` bzw. `~/Library/Application Support/Ticketdepot` – sie bleiben bei Updates erhalten.
 
+## Auf dem Telefon
+
+Läuft Ticketdepot auf einem Rechner, den das Telefon erreicht (zum Beispiel ein
+Heimserver über Tailscale), lässt es sich wie eine App auf den Startbildschirm legen:
+iPhone: Safari › Teilen › **Zum Home-Bildschirm**; Android: Chrome › **App installieren**.
+
+**Tickets teilen statt hochladen:**
+
+- **Android:** In der installierten App steht Ticketdepot im **Teilen**-Menü für PDFs,
+  etwa aus der Mail oder dem DB Navigator. Dafür braucht die Adresse HTTPS.
+- **iPhone:** Safari kann eine Web-App nicht ins Teilen-Menü eintragen, ein Kurzbefehl
+  schon. Einmal einrichten:
+  1. App **Kurzbefehle** › **+**, oben **An Ticketdepot** nennen.
+  2. **(i)** › **Im Share-Sheet anzeigen** einschalten; bei „Empfange … aus dem
+     Share-Sheet“ nur **PDFs** anhaken.
+  3. Aktion **Wiederholen mit jedem Objekt** (in **Kurzbefehleingabe**).
+  4. In die Wiederholung **Inhalte von URL abrufen**:
+     URL `http://SERVER:8790/teilen` (`SERVER` = Name des Rechners),
+     **Mehr anzeigen** › **Methode** **POST**, **Hauptteil anfordern** **Formular**,
+     **Neues Feld hinzufügen** › **Datei**, Schlüssel `pdf`, Wert **Wiederholungsobjekt**.
+  5. Nach **Wiederholung beenden**: **Ergebnis anzeigen** mit **Wiederholungsergebnisse**.
+
+  Danach: im PDF **Teilen › An Ticketdepot**. Die Antwort lautet zum Beispiel
+  „Auftrag … (Hamburg → Berlin) importiert.“; ein schon bekanntes Ticket wird
+  „aktualisiert“, nicht doppelt angelegt.
+
+`POST /teilen` braucht kein Token der Seite: Ein Kurzbefehl kennt es nicht, schickt aber
+auch keinen `Origin`. Ein Browser nennt bei jedem Formular die Seite, von der es kommt –
+eine fremde Webseite wird deshalb abgelehnt, ebenso jeder fremde Hostname.
+
+**Noch nicht vom Telefon aus:** Ticketdepot antwortet nur unter `127.0.0.1` und
+`localhost` (`_host_ok` in `ticketdepot/server.py`), und es hat keine Anmeldung. Bevor
+das Telefon es erreicht, muss der Name des Servers dort zugelassen werden und der
+Zugang auf die eigenen Geräte beschränkt sein (Tailscale).
+
 ## Was die App pro Fahrt entscheidet
 
 | Verspätung am Ziel | Ja, gefahren | Nein, nicht gefahren |

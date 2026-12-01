@@ -759,7 +759,11 @@ function showTheme() {
   btn.textContent = sign;
   btn.title = `Farbthema: ${name}`;
   btn.setAttribute("aria-label", btn.title);
+  // The phone's status bar takes the page background (installed app and browser alike).
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  document.querySelector('meta[name="theme-color"]').content = bg;
 }
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", showTheme);
 
 $("#theme").addEventListener("click", () => {
   const i = THEMES.findIndex((t) => t[0] === (document.documentElement.dataset.theme || ""));
@@ -862,7 +866,40 @@ async function startDueChecks() {
   if (ids.length) checkDue(ids);
 }
 
+// --- installed app: service worker and "Share → Ticketdepot" (Android) ---------------------
+// The service worker shows an offline page and parks PDFs shared from other apps; it only
+// runs over HTTPS or on localhost. Shared PDFs are imported here, through the normal API,
+// and removed from the parking cache straight away.
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+// Returns true when it imported something (importFiles then already started the checks).
+// Read at startup: render() rewrites the address with the view's filters.
+const SHARED = params.has("geteilt");
+
+async function importShared() {
+  // Without the service worker the server imported the PDFs itself (POST /teilen) and
+  // sends its result along: show it, there is nothing parked.
+  const result = params.get("geteilt");
+  if (SHARED && result !== "1") {
+    for (const line of result.split("\n")) toast(line, !/(importiert|aktualisiert)\.$/.test(line));
+    return false;
+  }
+  if (!SHARED || !("caches" in window)) return false;
+  const cache = await caches.open("ticketdepot-geteilt");
+  const files = [];
+  for (const request of await cache.keys()) {
+    const res = await cache.match(request);
+    const name = decodeURIComponent(res.headers.get("X-Dateiname") || "ticket.pdf");
+    files.push(new File([await res.blob()], name, { type: "application/pdf" }));
+    await cache.delete(request);
+  }
+  if (files.length) await importFiles(files);
+  return files.length > 0;
+}
+
 // Start: show the list, then fetch delays for trips that are over but not final yet.
 load()
-  .then(startDueChecks)
+  .then(importShared)
+  .then((imported) => imported || startDueChecks())
   .catch((err) => toast(err.message, true));
