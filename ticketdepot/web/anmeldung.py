@@ -26,8 +26,9 @@ APP = "ticketdepot"
 
 #: Reachable without a login: the health check, and what the Launchpad and the phone's
 #: installer fetch before anyone is signed in. Nothing here holds a ticket.
-PUBLIC_PATHS = ("/healthz", "/api/ping", "/manifest.json", "/sw.js", "/offline.html")
-PUBLIC_PREFIXES = ("/icons/", "/auth/")
+PUBLIC_PATHS = ("/healthz", "/api/ping", "/manifest.json", "/manifest.webmanifest", "/sw.js",
+                "/offline.html", "/gefuehl/offline")
+PUBLIC_PREFIXES = ("/icons/", "/auth/", "/gefuehl/static/", "/statisch/")
 
 
 def hosted(env: Mapping[str, str] | None = None) -> bool:

@@ -1,0 +1,32 @@
+{% extends "seite.html" %}
+{% import "gefuehl/komponenten.html" as k %}
+{% import "karte.html" as td %}
+
+{% block inhalt %}
+{%- if not anzahl %}
+{{ k.leer("Noch keine Tickets", "Lies ein DB-Ticket-PDF ein, dann steht es hier.", "Tickets hinzufügen", "/") }}
+{%- else %}
+<form class="td-suche" method="get" action="/alle" role="search">
+  {{ k.feld("q", "Suchen nach Zug, Bahnhof, Auftrag oder Notiz", typ="search", wert=wahl.q) }}
+  {%- for name in ("ergebnis", "band", "frist", "anstehend") if wahl[name] %}
+  <input type="hidden" name="{{ name }}" value="{{ wahl[name] }}">
+  {%- endfor %}
+  {{ k.knopf("Suchen", variante="zweit") }}
+</form>
+
+{%- for label, optionen in gruppen %}
+{{ k.filter(label, optionen, "liste") }}
+{%- endfor %}
+
+<p class="gf-leise td-treffer">{{ fahrten | length }} von {{ anzahl }} Fahrten
+  {%- if fahrten | length != anzahl %} · <a href="/alle">Filter zurücksetzen</a>{% endif %}</p>
+
+<div class="td-liste" id="liste">
+  {%- for j in fahrten %}
+  {{ td.karte(j) }}
+  {%- else %}
+  {{ k.leer("Keine Treffer", "Keine Fahrt passt zu diesen Filtern.", "Filter zurücksetzen", "/alle") }}
+  {%- endfor %}
+</div>
+{%- endif %}
+{% endblock %}

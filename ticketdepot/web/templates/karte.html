@@ -1,0 +1,43 @@
+{#- One journey as a card. Step 3 (docs/neubau-plan.md): reading only; the actions come
+    with the journey page in step 4. Every word of the verdict comes from rules.py. -#}
+
+{% macro verspaetung(v) -%}
+{%- if v.disruption %}{{ v.disruption }}
+{%- elif v.early_departure and (v.delay_min or 0) < 20 %}Abfahrt zu früh
+{%- elif v.delay_min is none %}
+{%- elif v.delay_min > 0 %}{{ v.delay_min }} min zu spät am Ziel
+{%- else %}pünktlich
+{%- endif -%}
+{%- endmacro %}
+
+{% macro frist(v) -%}
+{%- if v.due -%}
+<p class="gf-leise td-frist">
+  {%- if v.overdue -%}
+  Eigene Frist {{ v.claim_deadline | datum }} verpasst, laut bahn.de noch bis {{ v.due | datum }}
+  {%- elif v.due_kind == "vorrat" -%}
+  Gültig bis {{ v.due | datum }}{% if v.due_soon %}, bald fällig{% endif %}
+  {%- else -%}
+  Frist {{ v.due | datum }}{% if v.due_soon %}, bald fällig{% endif %}
+  {%- endif -%}
+</p>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro karte(j) -%}
+{%- set v = j.verdict -%}
+{%- set spaet = verspaetung(v) if v.state != "future" else "" -%}
+<article class="gf-karte td-karte" id="fahrt-{{ j.id }}">
+  <p class="gf-leise">{{ j.departure | tag }}{% if spaet %} · {{ spaet }}{% endif %}</p>
+  <h2 class="gf-karte-titel">{{ j.origin }} nach {{ j.destination }}</h2>
+  {%- if v.state == "future" %}
+  <p>Reise steht an, ab {{ j.departure | uhrzeit }}, an {{ j.arrival | uhrzeit }}</p>
+  {%- elif v.state == "ask" %}
+  <p><b>{{ v.question }}</b></p>
+  {%- else %}
+  <p><b>{{ v.headline }}</b></p>
+  {%- if v.detail %}<p class="gf-leise">{{ v.detail }}</p>{% endif %}
+  {%- endif %}
+  {{ frist(v) }}
+</article>
+{%- endmacro %}

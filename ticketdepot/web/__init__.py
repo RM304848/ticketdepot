@@ -1,6 +1,6 @@
-"""The app's web server (FastAPI). For now (docs/neubau-plan.md, steps 1 and 2) it serves
-the old one-page UI in ticketdepot/ui/, and maps POST /api/<method> onto Api for it. The
-new pages replace both in later steps.
+"""The app's web server (FastAPI). The new pages (web/seiten.py, gefuehl Shell, see
+web/shell.py) grow next to the old one-page UI in ticketdepot/ui/, which is still served
+at / together with POST /api/<method> for it; both go in step 7 of docs/neubau-plan.md.
 
 Checks on every request: web/sicherheit.py. Login on the home server: web/anmeldung.py.
 Downloads: web/downloads.py. The share sheet upload: web/teilen.py. Starting and
@@ -21,7 +21,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .. import __version__
 from ..api import Api
-from . import anmeldung, downloads, sicherheit, teilen
+from . import anmeldung, downloads, seiten, shell, sicherheit, teilen
 
 #: Api methods the old UI must not call through POST /api/<method> (served by GET instead).
 NOT_CALLABLE = ("ticket_pdf", "proof", "calendar", "evidence_image")
@@ -51,6 +51,9 @@ def create_app(api: Api, *, token: str, port: int, hosts: tuple[str, ...] = (),
     def ping():
         return api.ping()
 
+    g = shell.gefuehl(hosted=hosted)
+    shell.install(app, g, alter_worker=ui_dir() / "sw.js")
+    app.include_router(seiten.router(api, g))
     app.include_router(downloads.router(api))
     app.include_router(teilen.router(api))
 

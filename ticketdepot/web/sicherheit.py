@@ -4,10 +4,12 @@ Other websites open in the same browser can send requests to 127.0.0.1 too, so:
 - every request must carry our own Host header (blocks DNS rebinding);
 - every request that changes something (anything but GET/HEAD) must carry the
   per-launch token that only our page knows, and no foreign Origin.
-The one exception is POST /teilen, the upload a phone's share sheet uses. The share
-sheet cannot know the token, but it sends no Origin either, while a browser always names
-the page a form comes from. So /teilen takes requests without an Origin, or from our own
-page, and refuses any other site.
+Two exceptions need no token, only no foreign Origin:
+- POST /teilen, the upload a phone's share sheet uses. The share sheet cannot know the
+  token, but it sends no Origin either, while a browser always names the page a form
+  comes from. So /teilen takes requests without an Origin, or from our own page.
+- POST /gefuehl/praeferenz, gefuehl's colour-mode form, which carries no token. The
+  most another site could do there is switch light and dark.
 
 On the home server the same checks hold, with more names (TICKETDEPOT_HOSTS): the HTTPS
 address and the service name the Launchpad uses for the manifest. There the app has a
@@ -25,7 +27,7 @@ from fastapi.responses import PlainTextResponse
 
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 TOKEN_HEADER = "X-Ticketdepot-Token"
-WITHOUT_TOKEN = ("/teilen",)
+WITHOUT_TOKEN = ("/teilen", "/gefuehl/praeferenz")
 
 
 class StartRefused(Exception):

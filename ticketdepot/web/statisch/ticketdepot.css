@@ -1,0 +1,12 @@
+/* ticketdepot: layout only. Colours, type sizes, radii, focus ring and touch targets come
+   from gefuehl.css; nothing here sets a colour, a font size or an outline. */
+
+.td-liste { display: grid; gap: var(--abstand-3); margin-top: var(--abstand-4); }
+.td-karte > * + * { margin-top: var(--abstand-1); }
+.td-karte .gf-karte-titel { margin-bottom: 0; }
+.td-frist { margin-top: var(--abstand-2); }
+.td-treffer { margin-top: var(--abstand-2); }
+.td-treffer a { display: inline-flex; align-items: center; min-height: var(--ziel); }
+
+.td-suche { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--abstand-2); }
+.td-suche .gf-feld { flex: 1 1 16rem; }
