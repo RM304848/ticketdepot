@@ -5,4 +5,10 @@ pystray>=0.19
 pillow>=10
 truststore>=0.9  # HTTPS verification against the OS certificate store (packaged app)
 tzdata  # Windows has no system time-zone database; zoneinfo needs it for Europe/Berlin
+# Web stack for the rebuild (docs/neubau-plan.md), in the versions gefuehl pins.
+# gefuehl itself is a built wheel: pip install --no-deps vendor/gefuehl-*.whl
+fastapi==0.165.0
+Jinja2==3.1.6
+python-multipart==0.0.34
+uvicorn==0.46.0
 pytest>=8

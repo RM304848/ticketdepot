@@ -14,6 +14,7 @@ The released binaries bundle the following components.
 | Pillow | MIT-CMU (HPND) | https://github.com/python-pillow/Pillow |
 | PyObjC (macOS, via pystray) | MIT | https://github.com/ronaldoussoren/pyobjc |
 | six (via pystray) | MIT | https://github.com/benjaminp/six |
+| htmx 2.0.4 (`ticketdepot/web/statisch/htmx.min.js`) | 0BSD | https://github.com/bigskysoftware/htmx |
 | CPython | PSF License | https://www.python.org |
 | PyInstaller bootloader | GPL-2.0 with bootloader exception | https://github.com/pyinstaller/pyinstaller |
 

@@ -13,10 +13,11 @@ WORKDIR /app
 COPY requirements.lock ./
 RUN pip install --no-deps -r requirements.lock
 
-# zugang (login building block, for the Pocket ID gate) as a built wheel, exactly this
-# version; the checksum is in vendor/SHA256SUMS and is checked here.
+# zugang (login building block, for the Pocket ID gate) and gefuehl (shared design
+# package, for the rebuild) as built wheels, exactly these versions; the checksums are
+# in vendor/SHA256SUMS and are checked here.
 COPY vendor ./vendor
-RUN cd vendor && sha256sum -c SHA256SUMS && pip install --no-deps ./zugang-*.whl
+RUN cd vendor && sha256sum -c SHA256SUMS && pip install --no-deps ./zugang-*.whl ./gefuehl-*.whl
 
 # Then the app itself (a plain package, started with `python -m ticketdepot`).
 COPY ticketdepot ./ticketdepot

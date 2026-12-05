@@ -308,8 +308,9 @@ Aufgaben (Kopieren, Drag & Drop, Rückkehr-Hinweis). Alles geht auch ohne das Sk
   `release.yml` installiert es vor dem Bauen mit `pip install --no-deps` nach
   `sha256sum -c`.
 - HTMX wird nicht aus einem CDN geladen (`kein-cdn`). Eine feste Version liegt in
-  `web/statisch/`, mit Prüfsumme in `vendor/SHA256SUMS` und Eintrag in
-  `THIRD_PARTY_NOTICES.md` (BSD-2).
+  `web/statisch/` (2.0.4, dieselbe Datei wie in Bindung). Die Prüfsumme steht in
+  `tests/test_vendor.py`, nicht in `vendor/SHA256SUMS`: Das Dockerfile prüft `vendor/`,
+  bevor `ticketdepot/` im Image liegt. Eintrag in `THIRD_PARTY_NOTICES.md` (0BSD).
 - Der Probestart in `release.yml` fragt weiter `/api/ping`.
 - Die Größe der .exe/.app wächst um FastAPI, Starlette, Pydantic und uvicorn. Das wird
   gemessen und im PR genannt.
