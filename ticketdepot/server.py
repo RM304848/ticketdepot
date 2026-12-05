@@ -8,6 +8,12 @@ The one exception is POST /teilen, the upload a phone's share sheet uses (an iPh
 Shortcut; see README). A Shortcut cannot know the token, but it sends no Origin either,
 while a browser always names the page a form comes from. So /teilen takes requests
 without an Origin, or from our own page, and refuses any other site.
+
+On the home server the same checks hold, with two more names (TICKETDEPOT_HOSTS):
+the HTTPS address, where Caddy lets a request through only after the Pocket ID gate
+(ticketdepot/pforte.py) said yes, and the service name the Launchpad uses for the
+manifest. Listening on anything but 127.0.0.1 needs TICKETDEPOT_ONLY_THIS_COMPUTER=1,
+set by compose together with a port published on 127.0.0.1 only.
 """
 
 from __future__ import annotations
@@ -32,6 +38,29 @@ from . import __version__
 from .api import Api
 
 
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+
+
+class StartRefused(Exception):
+    """The server must not start like this. The text is for the person starting it."""
+
+
+def extra_hosts() -> tuple[str, ...]:
+    """Host headers accepted besides 127.0.0.1/localhost, e.g. `ticketdepot.example.de`."""
+    raw = os.environ.get("TICKETDEPOT_HOSTS", "")
+    return tuple(h.strip().lower() for h in raw.split(",") if h.strip())
+
+
+def check_listen(host: str) -> None:
+    """Ticketdepot has no login of its own: only this computer may reach it directly."""
+    if host in LOOPBACK or os.environ.get("TICKETDEPOT_ONLY_THIS_COMPUTER", "").strip() == "1":
+        return
+    raise StartRefused(
+        f"Ticketdepot hat keine eigene Anmeldung und läuft nur auf diesem Computer, soll aber "
+        f"auf {host} hören. Auf 127.0.0.1 starten oder, im Container mit Port nur auf "
+        f"127.0.0.1, TICKETDEPOT_ONLY_THIS_COMPUTER=1 setzen.")
+
+
 def ui_dir() -> Path:
     base = Path(getattr(sys, "_MEIPASS", Path(__file__).parent.parent))  # PyInstaller unpacks here
     return base / "ticketdepot" / "ui"
@@ -47,6 +76,8 @@ class Server(ThreadingHTTPServer):
         # In a container the server must listen on 0.0.0.0 (TICKETDEPOT_HOST); Docker
         # then publishes the port on 127.0.0.1 only. The Host check below is unchanged.
         host = os.environ.get("TICKETDEPOT_HOST", "127.0.0.1")
+        check_listen(host)
+        self.extra_hosts = extra_hosts()
         super().__init__((host, port), _Handler)
 
     def quit_soon(self) -> None:
@@ -150,11 +181,13 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _own_origins(self) -> tuple[str, ...]:
         port = self.server.port
-        return (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
+        public = tuple(f"https://{h}" for h in self.server.extra_hosts if ":" not in h)
+        return (f"http://127.0.0.1:{port}", f"http://localhost:{port}", *public)
 
     def _host_ok(self) -> bool:
         port = self.server.port
-        return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
+        host = (self.headers.get("Host") or "").lower()
+        return host in (f"127.0.0.1:{port}", f"localhost:{port}", *self.server.extra_hosts)
 
     def _download(self, result: tuple[str, bytes] | None, content_type: str):
         if not result:

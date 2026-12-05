@@ -48,6 +48,14 @@ iPhone: Safari › Teilen › **Zum Home-Bildschirm**; Android: Chrome › **App
 auch keinen `Origin`. Ein Browser nennt bei jedem Formular die Seite, von der es kommt –
 eine fremde Webseite wird deshalb abgelehnt, ebenso jeder fremde Hostname.
 
+**Auf dem Heimserver mit Pocket ID** steht vor Ticketdepot eine Pforte
+(`ticketdepot/pforte.py`, eigener Container aus demselben Image): Caddy fragt sie vor
+jeder Anfrage, hinein kommt nur, wer in `app-ticketdepot-user` ist. Ticketdepot selbst
+bleibt ohne Login und hört nur mit `TICKETDEPOT_ONLY_THIS_COMPUTER=1` auf `0.0.0.0`;
+weitere Namen erlaubt `TICKETDEPOT_HOSTS`. Teilen auf Android geht dort weiter, der
+iPhone-Kurzbefehl nicht: er hat keine Anmeldung. Auf dem iPhone dann *PDF importieren*
+in der Seite nehmen.
+
 **Noch nicht vom Telefon aus:** Ticketdepot antwortet nur unter `127.0.0.1` und
 `localhost` (`_host_ok` in `ticketdepot/server.py`), und es hat keine Anmeldung. Bevor
 das Telefon es erreicht, muss der Name des Servers dort zugelassen werden und der

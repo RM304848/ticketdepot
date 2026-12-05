@@ -2,5 +2,6 @@
 *
 !requirements.lock
 !ticketdepot/
+!vendor/
 **/__pycache__
 **/*.pyc

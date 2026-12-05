@@ -13,6 +13,11 @@ WORKDIR /app
 COPY requirements.lock ./
 RUN pip install --no-deps -r requirements.lock
 
+# zugang (login building block, for the Pocket ID gate) as a built wheel, exactly this
+# version; the checksum is in vendor/SHA256SUMS and is checked here.
+COPY vendor ./vendor
+RUN cd vendor && sha256sum -c SHA256SUMS && pip install --no-deps ./zugang-*.whl
+
 # Then the app itself (a plain package, started with `python -m ticketdepot`).
 COPY ticketdepot ./ticketdepot
 RUN pip check
@@ -28,6 +33,9 @@ USER app
 ENV TICKETDEPOT_DATA=/daten \
     TICKETDEPOT_HOST=0.0.0.0
 
-EXPOSE 8790
+EXPOSE 8790 8791
+# Without a login of its own the server listens on 0.0.0.0 only with
+# TICKETDEPOT_ONLY_THIS_COMPUTER=1 (compose sets it, with the port on 127.0.0.1 only).
+# The same image runs the Pocket ID gate: `python -m ticketdepot.pforte` (port 8791).
 # Same port inside and outside: the app checks the Host header including the port.
 CMD ["python", "-m", "ticketdepot", "--port", "8790", "--no-open", "--no-tray"]

@@ -2,8 +2,39 @@
 # Taken from the tested .venv; macOS-only packages are left out.
 # The Dockerfile installs exactly this list; `pip check` fails the build if anything is missing.
 # The tray icon (pystray, pillow) is left out: the container runs with --no-tray.
+# FastAPI, uvicorn and the login packages are only for the Pocket ID gate on the home
+# server (ticketdepot/pforte.py), in the versions zugang pins. zugang itself is a built
+# wheel in vendor/ (checksum in vendor/SHA256SUMS).
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+Authlib==1.9.10
+certifi==2026.11.20
+cffi==2.1.1
+click==8.5.1
+cryptography==51.0.0
 duckdb==1.5.6
+fastapi==0.165.0
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.29.0
+idna==3.20
+itsdangerous==2.2.0
+Jinja2==3.1.6
+joserfc==1.8.0
+MarkupSafe==3.0.4
+opentelemetry-api==1.45.3
+pycparser==3.12
+pydantic==2.14.4
+pydantic_core==2.50.5
 pymupdf==1.28.2
 pypdf==6.19.0
+python-multipart==0.0.34
+starlette==1.10.0
 truststore==0.10.4
+typing-inspection==0.4.5
+typing_extensions==4.16.0
 tzdata==2026.4
+uvicorn==0.46.0

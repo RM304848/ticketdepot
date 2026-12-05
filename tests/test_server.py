@@ -153,3 +153,34 @@ def test_a_browser_share_returns_to_the_list(server):
     status, headers, _ = _share(server, [("pdf", "x.pdf", TICKET.read_bytes())],
                                 headers={"Accept": "text/html", "Origin": f"http://127.0.0.1:{server.port}"})
     assert status == 303 and headers["Location"].startswith("/?geteilt=")
+
+
+def test_without_login_only_this_computer(tmp_path, monkeypatch):
+    from ticketdepot.server import StartRefused, check_listen
+
+    monkeypatch.delenv("TICKETDEPOT_ONLY_THIS_COMPUTER", raising=False)
+    check_listen("127.0.0.1")
+    with pytest.raises(StartRefused, match="TICKETDEPOT_ONLY_THIS_COMPUTER"):
+        check_listen("0.0.0.0")
+    monkeypatch.setenv("TICKETDEPOT_ONLY_THIS_COMPUTER", "1")
+    check_listen("0.0.0.0")
+
+
+def test_home_server_names_are_accepted(tmp_path, monkeypatch):
+    """Behind Caddy and the Pocket ID gate: the HTTPS address and the service name."""
+    monkeypatch.setenv("TICKETDEPOT_DATA", str(tmp_path / "data"))
+    monkeypatch.setenv("TICKETDEPOT_HOSTS", "tickets.example.test, ticketdepot:8790")
+    srv = Server(Api(), 0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        assert request(srv, "GET", "/", host="tickets.example.test")[0] == 200
+        assert request(srv, "GET", "/manifest.json", host="ticketdepot:8790")[0] == 200
+        assert request(srv, "GET", "/", host="evil.example")[0] == 403
+        token = {"X-Ticketdepot-Token": srv.token}
+        own = {**token, "Origin": "https://tickets.example.test"}
+        assert request(srv, "POST", "/api/overview", [], own, host="tickets.example.test")[0] == 200
+        foreign = {**token, "Origin": "https://evil.example"}
+        assert request(srv, "POST", "/api/overview", [], foreign, host="tickets.example.test")[0] == 403
+    finally:
+        srv.shutdown()
+        srv.server_close()

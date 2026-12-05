@@ -40,8 +40,12 @@ def main() -> None:
             return
 
     from .api import Api
-    from .server import Server
+    from .server import Server, StartRefused, check_listen
 
+    try:
+        check_listen(os.environ.get("TICKETDEPOT_HOST", "127.0.0.1"))
+    except StartRefused as e:
+        raise SystemExit(str(e)) from e
     api = Api()
     if args.import_dir:
         print(api.import_folder(args.import_dir)["message"])
