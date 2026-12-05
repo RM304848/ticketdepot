@@ -3,8 +3,8 @@
 > **Stand:** 05.12.2026, Plan. Nichts davon ist umgesetzt.
 > **Grundlage:** ADR 0002 (`~/Projects/homeserver/docs/adr/0002-suite-ui-stack.md`),
 > gefuehl 0.6.0 (`design_conventions.yaml`), Impeccable-Critique von ticketdepot (24/40).
-> **Offene Fragen an Rahul:** Abschnitt 11. Die Schritte ab 4 warten auf die Antworten
-> zu F1 bis F6.
+> **Entscheidungen:** Rahul hat am 05.12.2026 F1 bis F7 beantwortet, jeweils mit dem
+> Vorschlag. Sie stehen in Abschnitt 11 und sind in den Plan eingearbeitet.
 
 ## 1. Ziel in einem Absatz
 
@@ -66,7 +66,7 @@ Vorlage. Es gibt keinen dritten Modus und keinen Einrichtungsbildschirm. zugangs
 |---|---|---|
 | Start | `Ticketdepot.app` / `Ticketdepot.exe`, Tray bzw. Menüleiste, Browser öffnet sich | Container `ticketdepot`, `--no-tray --no-open` |
 | Adresse | `http://127.0.0.1:8775/` (Ausweichport über die Port-Datei) | `https://ticketdepot.rmhdvn.de` über Caddy |
-| Hört auf | nur `127.0.0.1`; jede andere Adresse bricht den Start ab (`check_listen` bleibt) | `0.0.0.0` im Container, Port nur im Docker-Netz (siehe F3) |
+| Hört auf | nur `127.0.0.1`; jede andere Adresse bricht den Start ab (`check_listen` bleibt) | `0.0.0.0` im Container; der Port wird nicht mehr veröffentlicht, nur Caddy und das Launchpad erreichen ihn im Docker-Netz (F3) |
 | Login | keiner | zugang, Pocket ID, Gruppe `app-ticketdepot-user` |
 | Wer ist das? | eine feste lokale Identität, ohne zugang | `z.require(request)` |
 | Host-Prüfung | `127.0.0.1:<port>`, `localhost:<port>` (gegen DNS-Rebinding) | `ticketdepot.rmhdvn.de`, `ticketdepot:8790` (Manifest fürs Launchpad), `127.0.0.1:8790` (Healthcheck); aus `TICKETDEPOT_HOSTS` |
@@ -76,7 +76,7 @@ Vorlage. Es gibt keinen dritten Modus und keinen Einrichtungsbildschirm. zugangs
 | Beenden | im Kontomenü | **fehlt** |
 | Aus Downloads | auf der Import-Seite | **fehlt** |
 | Teilen Android | geht nicht: kein HTTPS, keine installierbare App am Desktop | geht (siehe 7) |
-| iPhone-Kurzbefehl | nur wenn das Telefon den Rechner erreicht; praktisch nicht | siehe F1 |
+| iPhone-Kurzbefehl | gestrichen (F1) | gestrichen (F1); auf dem iPhone „Tickets hinzufügen“ über die Dateien-App |
 | zugang | wird nicht importiert, nicht mitgebaut | `zugang.sqlite` im Datenordner |
 
 **Ausblenden, was nur am Desktop Sinn hat:** Die Vorlagen fragen `gf.hosted`. Die
@@ -132,8 +132,8 @@ Zurück-Pfeil (`back=`), es sind echte Seiten.
 | Tickets hinzufügen | `/import` | Knopf „Tickets hinzufügen“ (Symbol `plus`) in der Kopfzeile von Offen und Alle; Taste `n` |
 | Info & Quellen | `/info` | Kontomenü |
 
-„Tickets hinzufügen“ wird kein eigener Bereich. Import ist selten, eine Aktion und kein
-Ort. Wenn Rahul es lieber in der Leiste hätte, ist Platz für einen fünften Bereich (F5).
+„Tickets hinzufügen“ wird kein eigener Bereich, sondern ein Knopf in der Kopfzeile
+(F5). Import ist selten, eine Aktion und kein Ort.
 
 ### 4.2 Erster Bildschirm auf dem Telefon (375 × 812)
 
@@ -270,7 +270,7 @@ Abruf ab. Neu:
 | Drag & Drop am Desktop | Verbesserung in `ticketdepot.js`. Ohne Skript geht der Dateiauswahl-Knopf. |
 | Verspätungsabruf | besser auf dem Server (5.3) |
 | Thema in `localStorage` | entfällt: Cookie von gefuehl |
-| Teilen-Parkplatz im Service Worker | siehe 7 und F2 |
+| Teilen-Parkplatz im Service Worker | entfällt (7, F2) |
 
 **Ergebnis:** kein JS-Frontend. `statisch/ticketdepot.js` hat unter 80 Zeilen und drei
 Aufgaben (Kopieren, Drag & Drop, Rückkehr-Hinweis). Alles geht auch ohne das Skript.
@@ -336,7 +336,7 @@ Aufgaben (Kopieren, Drag & Drop, Rückkehr-Hinweis). Alles geht auch ohne das Sk
 | ◐ ☀ ☾ | Thema-Knopf | Umschalter der Shell (`sonne`/`mond`), System im Kontomenü |
 | ✕ | Dialog schließen | entfällt: Antrag und Info sind Seiten mit Zurück-Pfeil (`zurueck`) |
 | ‹ › | „Details ›“ | ganze Karte ist ein Link auf `/fahrt/{id}`; ohne Pfeilzeichen |
-| ↗ | externe Links | Wort statt Zeichen: „bahn.de öffnen (neues Fenster)“. Später ein Symbol `extern`, wenn gefuehl es hat (F6) |
+| ↗ | externe Links | Wort statt Zeichen: „bahn.de öffnen (neues Fenster)“. Das Symbol `extern` kommt erst mit gefuehl 0.7.0, als eigene Aufgabe nach diesem Neubau (F6) |
 | → | Route „A → B“ | „A nach B“ im Text; im Antragsfeld „Gebuchte Züge“ bleibt der Text von `api.claim_info` vorerst gleich (kopierter Text für bahn.de, nicht Oberfläche) |
 | · | Trenner | bleibt: ein Satzzeichen, kein Symbol |
 
@@ -346,10 +346,10 @@ Aufgaben (Kopieren, Drag & Drop, Rückkehr-Hinweis). Alles geht auch ohne das Sk
 |---|---|---|
 | **PDF hochladen** (`/import`, `<input type="file" multiple>`) | geht | geht; auf dem iPhone holt die Dateiauswahl das PDF aus der Dateien-App |
 | **Drag & Drop** | geht (`ticketdepot.js`, sonst Knopf) | geht am Desktop-Browser |
-| **Aus Downloads** | geht, `~/Downloads`, Muster wie heute | **fehlt** (F4) |
-| **Teilen auf Android** (Manifest `share_target`, `POST /teilen`) | geht nicht (kein HTTPS, keine Installation über `127.0.0.1` vom Telefon) | geht, solange die Pocket-ID-Sitzung lebt (24 h). Sonst leitet der Server zum Login, und die geteilten Dateien sind weg: neu teilen. Siehe F2. |
-| **iPhone-Kurzbefehl** (`POST /teilen` ohne Cookie) | nur wenn das Telefon den Rechner erreicht; nicht beworben | **geht nicht**: Der Kurzbefehl hat keine Pocket-ID-Sitzung und bekommt 401. Siehe F1. |
-| **`--import <ordner>`** beim Start | geht | `docker compose exec ticketdepot python -m ticketdepot --import /pfad` (Wartung, keine Oberfläche) |
+| **Aus Downloads** | geht, `~/Downloads`, Muster wie heute | **fehlt**; der Eingangsordner wird nicht mehr eingebunden (F4) |
+| **Teilen auf Android** (Manifest `share_target`, `POST /teilen`) | geht nicht (kein HTTPS, keine Installation über `127.0.0.1` vom Telefon) | geht, solange die Pocket-ID-Sitzung lebt (24 h). Sonst leitet der Server zum Login, und die geteilten Dateien sind weg: neu teilen (F2). |
+| **iPhone-Kurzbefehl** | **gestrichen** (F1): keine Anleitung mehr im README | **gestrichen** (F1): Der Kurzbefehl hätte keine Pocket-ID-Sitzung; `/teilen` ohne Sitzung gibt 401 |
+| **`--import <ordner>`** beim Start | geht | Massenimport (F4): `docker compose exec ticketdepot python -m ticketdepot --import /pfad` (Wartung, keine Oberfläche) |
 
 `manifest.webmanifest` kommt aus `gefuehl.manifest()`. `share_target` wird vor der
 Auslieferung in das Wörterbuch eingetragen, weil gefuehl 0.6.0 keinen Parameter dafür
@@ -364,7 +364,9 @@ Gründe:
 - Ein eigener Service Worker widerspräche `Der Service Worker kommt aus der Vorlage
   von gefuehl`.
 
-Der Preis: Teilen bei abgelaufener Sitzung verliert die Dateien (F2).
+Der Preis: Teilen bei abgelaufener Sitzung verliert die Dateien. Rahul nimmt das hin
+und teilt dann neu (F2). `POST /teilen` bleibt nur für Android; die Ausnahme vom
+Token (5.2) gilt weiter, weil das System beim Teilen kein Token mitschickt.
 
 ## 8. Datenmodell und Datenordner
 
@@ -412,10 +414,10 @@ ticketdepot:
   build: ../Delaybahn_fork
   image: homeserver/ticketdepot:local
   restart: unless-stopped
-  # Port nur im Docker-Netz, siehe F3 (heute: "127.0.0.1:8790:8790")
+  # kein ports: mehr (F3); heute "127.0.0.1:8790:8790"
   volumes:
     - ./data/ticketdepot:/daten
-    # ticketdepot-inbox entfällt, siehe F4
+    # der Mount data/ticketdepot-inbox entfällt (F4)
   environment:
     TICKETDEPOT_LOGIN: pocket-id
     TICKETDEPOT_OIDC_ISSUER: ${TICKETDEPOT_OIDC_ISSUER:-}
@@ -480,41 +482,28 @@ daneben unter ihren endgültigen Pfaden.
 | 4 | **Fahrt-Seite und Aktionen.** `/fahrt/{id}` mit Teilstrecken, Fakten, Quellen, „Angaben bearbeiten“, Löschen. Alle POST-Routen aus 4.3 außer Import und Verspätung, mit HTMX-Tausch und `hx-swap-oob`. | Je Aktion ein Test über `TestClient` (Formular rein → Karte raus, Zustand in der DB) |
 | 5 | **Antrag stellen.** `/fahrt/{id}/antrag` aus `claim_info`, Kopierknöpfe (`ticketdepot.js`), „Antrag abgeschickt“. | Test: alle Felder aus `claim_info` stehen auf der Seite; ohne JS markierbar |
 | 6 | **Vorrat und Beantragt.** Routensuche, Nachweis-PDF, Nachweis-Bild (multipart), „Ticket genutzt“, Ausgang ausgezahlt/abgelehnt. | Tests wie heute in `test_api.py`, nun über HTTP |
-| 7 | **Offen, Import, Verspätungen, Umschalten.** Startansicht (4.2), `/import` mit Upload, Drag & Drop, Aus Downloads (standalone), Teilen-Hilfe. Arbeiter für Verspätungen (5.3). `/` zeigt jetzt Offen, `/info`, Beenden im Kontomenü. **Die alte `ui/` und die Brücke `/api/<methode>` werden gelöscht** (außer `/api/ping`). | Alle Konventionstests über alle Seiten; manuell auf iPhone und Android (12.3); Version 0.2.0 |
-| 8 | **Aufräumen und Doku.** README (Telefon-Abschnitt, Kurzbefehl je nach F1), SPEC, CHANGELOG „Unveröffentlicht“, THIRD_PARTY_NOTICES, `Api.import_pdf` (Base64) weg, falls F1 den Kurzbefehl streicht. | Release 0.2.0 nach Rahuls Ja |
+| 7 | **Offen, Import, Verspätungen, Umschalten.** Startansicht (4.2), `/import` mit Upload, Drag & Drop, Aus Downloads (nur standalone), Hilfe zum Teilen auf Android (kein Kurzbefehl, F1). Wörter statt fehlender Symbole (F6). Arbeiter für Verspätungen (5.3). `/` zeigt jetzt Offen, `/info`, Beenden im Kontomenü. **Die alte `ui/` und die Brücke `/api/<methode>` werden gelöscht** (außer `/api/ping`). | Alle Konventionstests über alle Seiten; manuell auf iPhone und Android (12.3); `__version__` = 0.2.0 (F7) |
+| 8 | **Aufräumen und Doku.** README: Telefon-Abschnitt neu, Anleitung zum iPhone-Kurzbefehl gestrichen (F1), Massenimport mit `--import` beschrieben (F4). SPEC, CHANGELOG „Unveröffentlicht“ (Kurzbefehl entfällt, Dunkel als Vorgabe), THIRD_PARTY_NOTICES. `Api.import_pdf` (Base64) weg; `/teilen` nutzt `import_bytes`. | Release 0.2.0 nach Rahuls Ja (F7) |
 
 Schritt 2 kann auch nach 7 kommen, wenn Rahul den Heimserver erst mit der fertigen
 Oberfläche umstellen will. Er hängt nur an Schritt 1.
 
-## 11. Offene Fragen an Rahul
+## 11. Entscheidungen (Rahul, 05.12.2026)
 
-- **F1: iPhone-Kurzbefehl hosted.**
-  - Er kann sich nicht bei Pocket ID anmelden.
-  - Vorschlag: streichen. Auf dem iPhone geht „Tickets hinzufügen“ über die Dateien-App.
-  - Alternative: ein eigenes Import-Token in `.env`, das der Kurzbefehl als Kopfzeile schickt und das nur `POST /teilen` öffnet. Das wäre ein zweiter Weg hinein neben Pocket ID und ein Geheimnis im Kurzbefehl auf dem Telefon.
-  - Streichen oder Token?
-- **F2: Teilen auf Android bei abgelaufener Sitzung.**
-  - Ohne Parkplatz im Service Worker sind die Dateien nach dem Login weg (Sitzung 24 h).
-  - Vorschlag: so lassen, neu teilen.
-  - Alternative: gefuehl bekommt in der SW-Vorlage einen Teilen-Parkplatz. Das bedeutet eine Änderung an gefuehl und eine Ausnahme von `offline-helfer-ohne-personendaten` (PDFs Sekunden im Zwischenspeicher).
-- **F3: Port `127.0.0.1:8790` auf dem Mac mini.**
-  - Mit zugang in der App braucht auch er eine Anmeldung, und die Anmeldung führt ohnehin zur HTTPS-Adresse.
-  - Vorschlag: den Port nicht mehr veröffentlichen, nur Caddy und das Launchpad im Docker-Netz erreichen die App.
-  - Behalten?
-- **F4: Eingangsordner `data/ticketdepot-inbox` hosted.**
-  - „Aus Downloads“ fällt hosted weg.
-  - Vorschlag: Mount streichen. Wer viele PDFs auf einmal hat, nimmt `docker compose exec ticketdepot python -m ticketdepot --import …`.
-  - Alternative: hosted einen Knopf „Aus dem Eingang“ statt „Aus Downloads“.
-- **F5: Bereiche.**
-  - Vorschlag: Offen · Vorrat · Beantragt · Alle. „Anstehend“ wird Filter in Alle, heutige Fahrten stehen oben in Offen, „Tickets hinzufügen“ ist ein Knopf in der Kopfzeile.
-  - Passt das, oder soll „Hinzufügen“ ein fünfter Bereich sein?
-- **F6: Fehlende Symbole in gefuehl 0.6.0.**
-  - Es fehlen `extern`, `kalender`, `herunterladen`, `hochladen`, `kopieren` und `beenden`.
-  - Vorschlag: In gefuehl 0.7.0 ergänzen, als eigene Session im gefuehl-Repository. Bis dahin Wörter statt Symbole, keine Glyphen.
-  - Soll ticketdepot darauf warten, oder erst mit Wörtern ausliefern?
-- **F7: Version.**
-  - Der Neubau wird 0.2.0 (gleiche Daten, neue Oberfläche, neuer Server).
-  - Oder lieber 1.0.0?
+Rahul hat jede Frage mit dem Vorschlag beantwortet.
+
+| # | Frage | Entscheidung | Wo im Plan |
+|---|---|---|---|
+| F1 | iPhone-Kurzbefehl hosted | **Gestrichen.** Auf dem iPhone geht „Tickets hinzufügen“ über die Dateien-App. Kein eigenes Import-Token. | 3, 7, Schritte 7 und 8 |
+| F2 | Teilen auf Android bei abgelaufener Sitzung | **So lassen:** Die Dateien sind nach dem Login weg, neu teilen. Kein Parkplatz im Service Worker, keine Änderung an gefuehl. | 5.4, 7, Risiken |
+| F3 | Port `127.0.0.1:8790` auf dem Mac mini | **Nicht mehr veröffentlichen.** Nur Caddy und das Launchpad erreichen die App im Docker-Netz. | 3, 9 |
+| F4 | Eingangsordner `data/ticketdepot-inbox` | **Mount gestrichen.** Massenimport per `docker compose exec ticketdepot python -m ticketdepot --import …`. | 7, 9, Schritt 8 |
+| F5 | Bereiche | **Offen · Vorrat · Beantragt · Alle.** „Anstehend“ ist ein Filter in Alle, heutige Fahrten stehen oben in Offen, „Tickets hinzufügen“ ist ein Knopf in der Kopfzeile. | 4.1, Schritte 3 und 7 |
+| F6 | Fehlende Symbole in gefuehl 0.6.0 | **Erst Wörter.** Keine Glyphen, keine eigenen Symbole. gefuehl 0.7.0 mit `extern`, `kalender`, `herunterladen`, `hochladen`, `kopieren`, `beenden` ist eine eigene Aufgabe nach dem Neubau. | 6, Schritt 7 |
+| F7 | Version | **0.2.0.** | Schritte 7 und 8 |
+
+Offen ist damit nichts mehr, was die Schritte aufhält. Eine Rückfrage kann nur noch der
+Gerätetest zum Android-Teilen auslösen (13).
 
 ## 12. Teststrategie
 
@@ -576,7 +565,7 @@ von `test_api.py`. Die Logik ändert sich nicht. Diese Tests sind der Beweis.
 | PyInstaller und uvicorn: dynamische Importe fehlen im Paket | App startet am Desktop nicht, Tests grün | Probestart in `release.yml` (gibt es schon), `hiddenimports` in Schritt 1; Schritt 1 ändert sonst nichts Sichtbares |
 | Windows-Virenscanner bei größerer .exe | mehr Fehlalarme | `.zip`-Ausweg bleibt; Größe im PR nennen |
 | Cookie-Kollision Pforte/App bei schrittweiser Umstellung | Login-Schleife | Umstellung in einem Zug (9) |
-| SameSite=Lax beim Android-Teilen | Das Teilen-POST kommt vom System. Schickt Chrome das Sitzungscookie nicht mit, endet jedes Teilen beim Login. | in Schritt 2 auf dem Gerät prüfen, bevor die alte Oberfläche geht; sonst F2-Alternative |
+| SameSite=Lax beim Android-Teilen | Das Teilen-POST kommt vom System. Schickt Chrome das Sitzungscookie nicht mit, endet jedes Teilen beim Login. | in Schritt 2 auf dem Gerät prüfen, bevor die alte Oberfläche geht. Klappt es nicht, Rahul fragen, bevor Schritt 7 die alte Oberfläche löscht: Die Entscheidung F2 ging davon aus, dass nur abgelaufene Sitzungen betroffen sind |
 | Neustart macht offene Seiten ungültig (Token pro Start) | stille 403 | `HX-Refresh` statt 403 bei HTMX, klare Seite bei Formularen |
 | Verspätungsabruf im Server-Thread blockiert | Seiten werden langsam | eigener Thread, Netz außerhalb des Locks (wie heute), DuckDB-Verbindung je Abruf |
 | gefuehl 0.6.0 ändert sich bis zum Ende | Nacharbeit | Version gepinnt; Umstieg auf 0.7.0 ist ein eigener Schritt |
