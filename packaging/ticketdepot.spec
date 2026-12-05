@@ -24,8 +24,13 @@ a = Analysis(
         (str(ROOT / "LICENSE"), "."),
         (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."),
     ],
-    hiddenimports=["pystray._darwin" if MAC else "pystray._win32", "truststore"],
-    excludes=["tkinter", "webview", "pytest"],
+    hiddenimports=[
+        "pystray._darwin" if MAC else "pystray._win32", "truststore",
+        # uvicorn loads these by name (web/laufzeit.py fixes loop, protocol and lifespan)
+        "uvicorn.loops.asyncio", "uvicorn.protocols.http.h11_impl", "uvicorn.lifespan.off",
+    ],
+    # The login (zugang) is only for the home server, never in the desktop app.
+    excludes=["tkinter", "webview", "pytest", "zugang", "authlib", "argon2", "ticketdepot.pforte"],
 )
 pyz = PYZ(a.pure)
 

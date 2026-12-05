@@ -57,7 +57,7 @@ iPhone-Kurzbefehl nicht: er hat keine Anmeldung. Auf dem iPhone dann *PDF import
 in der Seite nehmen.
 
 **Noch nicht vom Telefon aus:** Ticketdepot antwortet nur unter `127.0.0.1` und
-`localhost` (`_host_ok` in `ticketdepot/server.py`), und es hat keine Anmeldung. Bevor
+`localhost` (Host-Prüfung in `ticketdepot/web/sicherheit.py`), und es hat keine Anmeldung. Bevor
 das Telefon es erreicht, muss der Name des Servers dort zugelassen werden und der
 Zugang auf die eigenen Geräte beschränkt sein (Tailscale).
 
@@ -114,7 +114,7 @@ Tests: `.venv/bin/python -m pytest`. Echte Tickets für Parser-Tests gehören na
 | `ticketdepot/proof_pdf.py` | Nachweis-PDF: Original-Ticket + angehängte Nachweisseite (inkrementelles Update) |
 | `ticketdepot/calendar_ics.py` | Kalendereinträge (.ics, Google-Kalender-Link) |
 | `ticketdepot/store.py` | SQLite im Benutzerordner, mit Schema-Migration |
-| `ticketdepot/api.py`, `server.py` | API für die Oberfläche; nur `127.0.0.1`, Host-Prüfung und Token pro Start |
+| `ticketdepot/api.py`, `web/` | API für die Oberfläche (FastAPI, uvicorn); nur `127.0.0.1`, Host-Prüfung und Token pro Start |
 | `ticketdepot/__main__.py` | Start: Server, Browser, Tray-Symbol, nur eine Instanz |
 | `ticketdepot/ui/` | Oberfläche (HTML/CSS/JS ohne Build-Schritt), Farben nur in `:root` von `style.css` |
 

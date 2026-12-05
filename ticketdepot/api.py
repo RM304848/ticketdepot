@@ -1,4 +1,4 @@
-"""The calls the UI makes, as POST /api/<method> (see server.py), plus the
+"""The calls the UI makes, as POST /api/<method> (see web/__init__.py), plus the
 downloads served by GET (original ticket, Nachweis-PDF, calendar files)."""
 
 from __future__ import annotations
@@ -214,7 +214,7 @@ class Api:
             "form_url": FORM_URL,
         }
 
-    # --- downloads (GET, see server.py) ---------------------------------------------
+    # --- downloads (GET, see web/downloads.py) ---------------------------------------
 
     def evidence_image(self, journey_id: int) -> bytes | None:
         path = self._evidence_path(journey_id)

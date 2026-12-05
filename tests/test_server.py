@@ -1,4 +1,6 @@
-"""The local server: only our own page may call the API; downloads come as attachments."""
+"""The web server (ticketdepot/web/): only our own page may call the API; downloads come as attachments.
+
+Each test talks to a real server on a free port, through the same Laufzeit the launcher uses."""
 
 import http.client
 import json
@@ -9,13 +11,13 @@ from pathlib import Path
 import pytest
 
 from ticketdepot.api import Api
-from ticketdepot.server import Server
+from ticketdepot.web.laufzeit import Laufzeit
 
 
 @pytest.fixture
 def server(tmp_path, monkeypatch):
     monkeypatch.setenv("TICKETDEPOT_DATA", str(tmp_path / "data"))
-    srv = Server(Api(), 0)
+    srv = Laufzeit(Api(), 0)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     yield srv
     srv.shutdown()
@@ -31,7 +33,7 @@ def request(srv, method, path, body=None, headers=None, host=None):
         con.putheader(k, v)
     con.endheaders(data)
     res = con.getresponse()
-    return res.status, dict(res.getheaders()), res.read()
+    return res.status, res.headers, res.read()  # header names are case-insensitive
 
 
 def test_page_carries_token_and_version(server):
@@ -84,7 +86,7 @@ def test_quit_needs_the_token_and_stops_the_server(server):
 
 def test_quit_really_ends_serve_forever(tmp_path, monkeypatch):
     monkeypatch.setenv("TICKETDEPOT_DATA", str(tmp_path / "data"))
-    srv = Server(Api(), 0)
+    srv = Laufzeit(Api(), 0)
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
     assert request(srv, "POST", "/api/quit", [], {"X-Ticketdepot-Token": srv.token})[0] == 200
@@ -119,7 +121,7 @@ def _share(srv, files, headers=None, host=None):
         con.putheader(k, v)
     con.endheaders(body)
     res = con.getresponse()
-    return res.status, dict(res.getheaders()), res.read()
+    return res.status, res.headers, res.read()  # header names are case-insensitive
 
 
 def test_a_shortcut_shares_a_ticket_without_token(server):
@@ -156,7 +158,7 @@ def test_a_browser_share_returns_to_the_list(server):
 
 
 def test_without_login_only_this_computer(tmp_path, monkeypatch):
-    from ticketdepot.server import StartRefused, check_listen
+    from ticketdepot.web.sicherheit import StartRefused, check_listen
 
     monkeypatch.delenv("TICKETDEPOT_ONLY_THIS_COMPUTER", raising=False)
     check_listen("127.0.0.1")
@@ -170,7 +172,7 @@ def test_home_server_names_are_accepted(tmp_path, monkeypatch):
     """Behind Caddy and the Pocket ID gate: the HTTPS address and the service name."""
     monkeypatch.setenv("TICKETDEPOT_DATA", str(tmp_path / "data"))
     monkeypatch.setenv("TICKETDEPOT_HOSTS", "tickets.example.test, ticketdepot:8790")
-    srv = Server(Api(), 0)
+    srv = Laufzeit(Api(), 0)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         assert request(srv, "GET", "/", host="tickets.example.test")[0] == 200
@@ -184,3 +186,15 @@ def test_home_server_names_are_accepted(tmp_path, monkeypatch):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_a_taken_port_fails_right_away(tmp_path, monkeypatch):
+    """The launcher falls back to a free port when the fixed one is taken: it needs the error
+    when the server is created, not later when it starts serving."""
+    monkeypatch.setenv("TICKETDEPOT_DATA", str(tmp_path / "data"))
+    first = Laufzeit(Api(), 0)
+    try:
+        with pytest.raises(OSError):
+            Laufzeit(Api(), first.port)
+    finally:
+        first.server_close()

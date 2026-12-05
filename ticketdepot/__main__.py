@@ -40,7 +40,8 @@ def main() -> None:
             return
 
     from .api import Api
-    from .server import Server, StartRefused, check_listen
+    from .web.laufzeit import Laufzeit
+    from .web.sicherheit import StartRefused, check_listen
 
     try:
         check_listen(os.environ.get("TICKETDEPOT_HOST", "127.0.0.1"))
@@ -50,9 +51,9 @@ def main() -> None:
     if args.import_dir:
         print(api.import_folder(args.import_dir)["message"])
     try:
-        server = Server(api, args.port)
+        server = Laufzeit(api, args.port)
     except OSError:
-        server = Server(api, 0)  # the fixed port is taken by something else
+        server = Laufzeit(api, 0)  # the fixed port is taken by something else
     port_file.write_text(str(server.port))
     print(f"Ticketdepot läuft auf {server.url}")
     if not args.no_open:
