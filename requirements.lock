@@ -2,10 +2,9 @@
 # Taken from the tested .venv; macOS-only packages are left out.
 # The Dockerfile installs exactly this list; `pip check` fails the build if anything is missing.
 # The tray icon (pystray, pillow) is left out: the container runs with --no-tray.
-# FastAPI, uvicorn and the login packages are for the Pocket ID gate on the home
-# server (ticketdepot/pforte.py) and, with the rebuild (docs/neubau-plan.md), for the
-# app itself, in the versions zugang and gefuehl pin. zugang and gefuehl are built
-# wheels in vendor/ (checksums in vendor/SHA256SUMS).
+# FastAPI and uvicorn run the app; the login packages are for Pocket ID on the home
+# server (ticketdepot/web/anmeldung.py), in the versions zugang and gefuehl pin.
+# zugang and gefuehl are built wheels in vendor/ (checksums in vendor/SHA256SUMS).
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0

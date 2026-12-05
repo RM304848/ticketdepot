@@ -9,11 +9,10 @@ sheet cannot know the token, but it sends no Origin either, while a browser alwa
 the page a form comes from. So /teilen takes requests without an Origin, or from our own
 page, and refuses any other site.
 
-On the home server the same checks hold, with two more names (TICKETDEPOT_HOSTS):
-the HTTPS address, where Caddy lets a request through only after the Pocket ID gate
-(ticketdepot/pforte.py) said yes, and the service name the Launchpad uses for the
-manifest. Listening on anything but 127.0.0.1 needs TICKETDEPOT_ONLY_THIS_COMPUTER=1,
-set by compose together with a port published on 127.0.0.1 only.
+On the home server the same checks hold, with more names (TICKETDEPOT_HOSTS): the HTTPS
+address and the service name the Launchpad uses for the manifest. There the app has a
+login (web/anmeldung.py, TICKETDEPOT_LOGIN=pocket-id) and may listen on 0.0.0.0. Without
+a login, listening on anything but 127.0.0.1 needs TICKETDEPOT_ONLY_THIS_COMPUTER=1.
 """
 
 from __future__ import annotations
@@ -40,7 +39,7 @@ def extra_hosts() -> tuple[str, ...]:
 
 
 def check_listen(host: str) -> None:
-    """Ticketdepot has no login of its own: only this computer may reach it directly."""
+    """Without a login only this computer may reach the app (hosted mode checks its own)."""
     if host in LOOPBACK or os.environ.get("TICKETDEPOT_ONLY_THIS_COMPUTER", "").strip() == "1":
         return
     raise StartRefused(

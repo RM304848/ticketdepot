@@ -43,17 +43,23 @@ def main() -> None:
     from .web.laufzeit import Laufzeit
     from .web.sicherheit import StartRefused, check_listen
 
+    from .web.anmeldung import hosted
+
     try:
-        check_listen(os.environ.get("TICKETDEPOT_HOST", "127.0.0.1"))
+        if not hosted():  # hosted: Laufzeit checks the login settings instead
+            check_listen(os.environ.get("TICKETDEPOT_HOST", "127.0.0.1"))
     except StartRefused as e:
         raise SystemExit(str(e)) from e
     api = Api()
     if args.import_dir:
         print(api.import_folder(args.import_dir)["message"])
     try:
-        server = Laufzeit(api, args.port)
-    except OSError:
-        server = Laufzeit(api, 0)  # the fixed port is taken by something else
+        try:
+            server = Laufzeit(api, args.port)
+        except OSError:
+            server = Laufzeit(api, 0)  # the fixed port is taken by something else
+    except StartRefused as e:
+        raise SystemExit(str(e)) from e
     port_file.write_text(str(server.port))
     print(f"Ticketdepot läuft auf {server.url}")
     if not args.no_open:

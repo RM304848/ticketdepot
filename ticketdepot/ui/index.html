@@ -39,10 +39,10 @@
         PDF importieren
         <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
       </label>
-      <button class="btn" id="scan" type="button">Aus Downloads</button>
+      <button class="btn" id="scan" type="button" {{NUR_DESKTOP}}>Aus Downloads</button>
       <button class="btn" id="check-all" type="button">Verspätungen prüfen</button>
       <button class="btn ghost theme" id="theme" type="button" aria-label="Farbthema: wie das Gerät" title="Farbthema: wie das Gerät">◐</button>
-      <button class="btn ghost quit" id="quit" type="button" title="Beendet die App auf diesem Rechner (Daten bleiben erhalten)">Beenden</button>
+      <button class="btn ghost quit" id="quit" type="button" {{NUR_DESKTOP}} title="Beendet die App auf diesem Rechner (Daten bleiben erhalten)">Beenden</button>
     </div>
   </header>
 
@@ -119,7 +119,7 @@
       <header>
         <div>
           <h2>Ticketdepot <span id="about-version"></span></h2>
-          <p class="muted">Lokale App – deine Daten bleiben auf diesem Rechner.</p>
+          <p class="muted">{{DATEN_ORT}}</p>
         </div>
         <button class="btn ghost small" value="close" aria-label="Schließen">✕</button>
       </header>

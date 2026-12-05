@@ -17,8 +17,9 @@ import threading
 import uvicorn
 
 from ..api import Api
-from . import create_app
-from .sicherheit import check_listen, extra_hosts
+from ..store import data_dir
+from . import anmeldung, create_app
+from .sicherheit import StartRefused, check_listen, extra_hosts
 
 
 class Laufzeit:
@@ -29,12 +30,14 @@ class Laufzeit:
         # In a container the server must listen on 0.0.0.0 (TICKETDEPOT_HOST); Docker
         # then publishes the port on 127.0.0.1 only. The Host check is unchanged.
         host = os.environ.get("TICKETDEPOT_HOST", "127.0.0.1")
-        check_listen(host)
+        self.zugang = _zugang(host) if anmeldung.hosted() else None
+        if self.zugang is None:
+            check_listen(host)
         self.extra_hosts = extra_hosts()
         self._socket = _bind(host, port)
         self.port = self._socket.getsockname()[1]
         app = create_app(api, token=self.token, port=self.port, hosts=self.extra_hosts,
-                         quit_soon=self.quit_soon)
+                         quit_soon=self.quit_soon, zugang=self.zugang)
         # Fixed loop and protocol: no optional speed-ups picked at runtime, which keeps the
         # packaged app predictable. No log config: the packaged Windows app has no console.
         config = uvicorn.Config(app, loop="asyncio", http="h11", ws="none", lifespan="off",
@@ -66,6 +69,18 @@ class Laufzeit:
 
     def server_close(self) -> None:
         self._socket.close()
+
+
+def _zugang(host: str):
+    """Home server: the login. A missing setting stops the start with zugang's own text."""
+    from zugang import StartupError
+
+    try:
+        z = anmeldung.zugang(data_dir())
+        z.check_startup(host)
+    except StartupError as e:
+        raise StartRefused(str(e)) from e
+    return z
 
 
 def _bind(host: str, port: int) -> socket.socket:

@@ -1,9 +1,10 @@
-"""The app's web server (FastAPI). Step 1 of docs/neubau-plan.md: it serves the old
-one-page UI in ticketdepot/ui/ unchanged, and maps POST /api/<method> onto Api for it.
-The new pages replace both in later steps.
+"""The app's web server (FastAPI). For now (docs/neubau-plan.md, steps 1 and 2) it serves
+the old one-page UI in ticketdepot/ui/, and maps POST /api/<method> onto Api for it. The
+new pages replace both in later steps.
 
-Checks on every request: web/sicherheit.py. Downloads: web/downloads.py. The share
-sheet upload: web/teilen.py. Starting and stopping: web/laufzeit.py.
+Checks on every request: web/sicherheit.py. Login on the home server: web/anmeldung.py.
+Downloads: web/downloads.py. The share sheet upload: web/teilen.py. Starting and
+stopping: web/laufzeit.py.
 """
 
 from __future__ import annotations
@@ -20,10 +21,12 @@ from starlette.concurrency import run_in_threadpool
 
 from .. import __version__
 from ..api import Api
-from . import downloads, sicherheit, teilen
+from . import anmeldung, downloads, sicherheit, teilen
 
 #: Api methods the old UI must not call through POST /api/<method> (served by GET instead).
 NOT_CALLABLE = ("ticket_pdf", "proof", "calendar", "evidence_image")
+#: Only make sense on the computer the app runs on: not on the home server.
+DESKTOP_ONLY = ("quit", "import_downloads")
 
 
 def ui_dir() -> Path:
@@ -32,9 +35,17 @@ def ui_dir() -> Path:
 
 
 def create_app(api: Api, *, token: str, port: int, hosts: tuple[str, ...] = (),
-               quit_soon: Callable[[], None] = lambda: None) -> FastAPI:
+               quit_soon: Callable[[], None] = lambda: None, zugang=None) -> FastAPI:
+    """`zugang`: a Zugang for the home server (hosted), or None for the desktop app."""
+    hosted = zugang is not None
     app = FastAPI(title="Ticketdepot", docs_url=None, redoc_url=None, openapi_url=None)
-    sicherheit.install(app, token=token, port=port, hosts=hosts)
+    if hosted:
+        anmeldung.install(app, zugang)
+    sicherheit.install(app, token=token, port=port, hosts=hosts)  # added last: runs first
+
+    @app.get("/healthz")
+    def healthz():
+        return {"status": "ok"}
 
     @app.get("/api/ping")
     def ping():
@@ -45,6 +56,8 @@ def create_app(api: Api, *, token: str, port: int, hosts: tuple[str, ...] = (),
 
     @app.post("/api/{method}")
     async def call(method: str, request: Request):
+        if hosted and method in DESKTOP_ONLY:
+            return PlainTextResponse("Not Found", 404)
         if method == "quit":  # "Beenden" in the page footer
             quit_soon()
             return _json(True)
@@ -67,6 +80,10 @@ def create_app(api: Api, *, token: str, port: int, hosts: tuple[str, ...] = (),
         body = file.read_bytes()
         if name == "index.html":
             body = body.replace(b"{{TOKEN}}", token.encode()).replace(b"{{VERSION}}", __version__.encode())
+            body = body.replace(b"{{NUR_DESKTOP}}", b"hidden" if hosted else b"")
+            body = body.replace(b"{{DATEN_ORT}}", (
+                "Auf deinem Heimserver – deine Daten bleiben dort." if hosted else
+                "Lokale App – deine Daten bleiben auf diesem Rechner.").encode())
         return Response(body, media_type=mimetypes.guess_type(file.name)[0] or "application/octet-stream")
 
     return app

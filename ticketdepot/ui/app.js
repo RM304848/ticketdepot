@@ -170,7 +170,9 @@ function render() {
   if (!state.journeys.length) {
     empty.replaceChildren(
       h("p", { class: "empty-title" }, "Noch keine Tickets"),
-      h("p", {}, "Importiere ein DB-Ticket-PDF über „PDF importieren“, per Drag & Drop oder „Aus Downloads“."),
+      h("p", {}, $("#scan").hidden
+        ? "Importiere ein DB-Ticket-PDF über „PDF importieren“ oder per Drag & Drop."
+        : "Importiere ein DB-Ticket-PDF über „PDF importieren“, per Drag & Drop oder „Aus Downloads“."),
     );
   } else {
     const msg = active ? "Keine Treffer für diese Filter." : { todo: "Nichts offen – alles erledigt.", vorrat: "Kein Ticket im Vorrat.", claimed: "Keine offenen Anträge.", future: "Keine anstehenden Reisen.", all: "" }[view.tab];
