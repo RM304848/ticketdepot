@@ -20,7 +20,10 @@ NOW = datetime(2026, 9, 30, 12, 0)
 #: /fahrt/1 to /fahrt/12 are the example journeys, every verdict state among them.
 SEITEN = ("/alle", "/alle?ergebnis=entschaedigung", "/alle?q=k%C3%B6ln", "/alle?anstehend=1",
           *(f"/fahrt/{i}" for i in range(1, 13)), "/ticket/900000000101/loeschen",
-          "/fahrt/4/antrag", "/fahrt/7/antrag")
+          "/fahrt/4/antrag", "/fahrt/7/antrag",
+          "/vorrat", "/vorrat?von=ulm", "/vorrat?nach=nirgendwo", "/beantragt")
+#: Pages that list no journey with the example data, so show no date at all.
+OHNE_DATUM = ("/alle?anstehend=1", "/vorrat?nach=nirgendwo")
 GLYPHEN = "→↗✕◐☀☾‹›✓✔"
 CSS = Path(__file__).parent.parent / "ticketdepot" / "web" / "statisch" / "ticketdepot.css"
 
@@ -68,7 +71,7 @@ def teile(html):
 def test_every_page_sits_in_the_shell(client, seite):
     html = client.get(seite).text
     assert 'class="gf-leiste"' in html and 'class="gf-seitenleiste"' in html
-    for href in ('href="/"', 'href="/?tab=vorrat"', 'href="/?tab=claimed"', 'href="/alle"'):
+    for href in ('href="/"', 'href="/vorrat"', 'href="/beantragt"', 'href="/alle"'):
         assert html.count(href) >= 2, href  # tab bar and sidebar
     assert 'viewport-fit=cover' in html
     assert "localStorage" not in html
@@ -89,7 +92,7 @@ def test_no_glyphs_and_only_german_dates(client, seite):
     assert not set(text) & set(GLYPHEN), set(text) & set(GLYPHEN)
     assert not re.search(r"\d{4}-\d{2}-\d{2}", text)  # no ISO date
     assert not re.search(r"\b\d{2}\.\d{2}\.(?!\d{4})", text)  # no date without its year
-    assert re.search(r"\b\d{2}\.\d{2}\.\d{4}\b", text) or "anstehend" in seite
+    assert re.search(r"\b\d{2}\.\d{2}\.\d{4}\b", text) or seite in OHNE_DATUM
 
 
 @pytest.mark.parametrize("seite", SEITEN)

@@ -2,7 +2,7 @@
 cookie, and the date and money formats every page uses (TT.MM.JJJJ, 12,35 €).
 
 Until the old one-page UI is gone (docs/neubau-plan.md, step 7), two things point at it:
-the sections Offen, Vorrat and Beantragt open its tabs, and /sw.js stays its service
+the section Offen opens it, and /sw.js stays its service
 worker (it parks PDFs shared on Android for the old page). gefuehl's worker replaces it
 in step 7.
 """
@@ -24,8 +24,8 @@ PACKAGE = Path(__file__).parent
 STATISCH = PACKAGE / "statisch"
 SECTIONS = [
     Section("offen", "Offen", "/", "heute"),
-    Section("vorrat", "Vorrat", "/?tab=vorrat", "karte"),
-    Section("beantragt", "Beantragt", "/?tab=claimed", "geld"),
+    Section("vorrat", "Vorrat", "/vorrat", "karte"),
+    Section("beantragt", "Beantragt", "/beantragt", "geld"),
     Section("alle", "Alle", "/alle", "liste"),
 ]
 WOCHENTAGE = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")

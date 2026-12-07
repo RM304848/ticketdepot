@@ -35,9 +35,9 @@ def mit(api, state, **gleich):
                 if j["verdict"]["state"] == state and all(j[k] == v for k, v in gleich.items()))
 
 
-def post(client, pfad, data=None, htmx=False, **kw):
-    return client.post(pfad, data={"_token": TOKEN, **(data or {})}, headers=HTMX if htmx else {},
-                       follow_redirects=False, **kw)
+def post(client, pfad, data=None, htmx=False, headers=None, **kw):
+    return client.post(pfad, data={"_token": TOKEN, **(data or {})},
+                       headers={**(HTMX if htmx else {}), **(headers or {})}, follow_redirects=False, **kw)
 
 
 # ---------------------------------------------------------------- the page
@@ -328,3 +328,116 @@ def test_without_a_claim_the_claim_page_sends_to_the_journey(app):
     answer = client.get(f"/fahrt/{j['id']}/antrag", follow_redirects=False)
     assert answer.status_code == 303 and answer.headers["location"] == f"/fahrt/{j['id']}"
     assert client.get("/fahrt/9999/antrag").status_code == 404
+
+
+# ---------------------------------------------------------------- Vorrat
+
+
+def _in_den_vorrat(client, api, n=2):
+    """Puts journeys without anything to do into the Vorrat, so it holds more than one ticket."""
+    for j in [j for j in api.overview()["journeys"] if j["verdict"]["state"] == "no_action"][:n]:
+        post(client, f"/fahrt/{j['id']}/vorrat")
+
+
+def test_vorrat_lists_the_tickets_for_later_the_first_to_run_out_on_top(app):
+    client, api = app
+    _in_den_vorrat(client, api)
+    vorrat = sorted((j for j in api.overview()["journeys"] if j["verdict"]["state"] == "reuse"),
+                    key=lambda j: j["verdict"]["reuse_until"])
+    html = client.get("/vorrat").text
+    assert [int(i) for i in re.findall(r'<article class="gf-karte td-karte" id="fahrt-(\d+)"', html)] == \
+        [j["id"] for j in vorrat]
+    assert len(vorrat) == 3 and html.count("gf-knopf--haupt") == 1  # only the top card's PDF
+    for j in vorrat:
+        assert f'<a href="/fahrt/{j["id"]}">{j["origin"]} nach {j["destination"]}</a>' in html
+        assert f'href="/proof/{j["id"]}.pdf"' in html and f'action="/fahrt/{j["id"]}/genutzt"' in html
+        assert f'action="/fahrt/{j["id"]}/nachweis"' in html
+        assert client.get(f"/proof/{j['id']}.pdf").headers["content-type"] == "application/pdf"
+
+
+def test_vorrat_route_search_matches_the_start_of_the_station_names(app):
+    client, api = app
+    _in_den_vorrat(client, api)
+    j = mit(api, "reuse", origin="Ulm Hbf")
+    for frage in ("von=ulm", "von=ULM+H&nach=dort", "nach=Dortmund"):
+        html = client.get(f"/vorrat?{frage}").text
+        assert re.findall(r'id="fahrt-(\d+)"', html) == [str(j["id"])], frage
+    html = client.get("/vorrat?von=lm").text  # the start of the name, not anywhere in it
+    assert "Kein Ticket für diese Strecke" in html
+    assert re.search(r"<h1[^>]*>Vorrat: von Ulm nach Dortmund</h1>",
+                     client.get("/vorrat?von=Ulm&nach=Dortmund").text)
+
+
+def test_empty_vorrat_and_beantragt(app):
+    client, api = app
+    for j in api.overview()["journeys"]:
+        if j["verdict"]["state"] in ("reuse", "claimed"):
+            post(client, f"/ticket/{j['order_number']}/loeschen")
+    assert "Kein Ticket im Vorrat" in client.get("/vorrat").text
+    assert "Keine offenen Anträge" in client.get("/beantragt").text
+
+
+def test_an_action_in_a_list_keeps_the_list(app):
+    client, api = app
+    j = mit(api, "reuse")
+    weiter = post(client, f"/fahrt/{j['id']}/genutzt", headers={"Referer": f"{ORIGIN}/vorrat?von=ulm"})
+    assert weiter.status_code == 303 and weiter.headers["location"] == "/vorrat?von=ulm"
+    post(client, f"/fahrt/{j['id']}/antwort-zuruecksetzen")
+    post(client, f"/fahrt/{j['id']}/antwort", {"ridden": "nein"})
+    post(client, f"/fahrt/{j['id']}/wahl", {"choice": "vorrat"})
+    card = client.post(f"/fahrt/{j['id']}/genutzt", data={"_token": TOKEN},
+                       headers={"HX-Request": "true", "HX-Current-URL": f"{ORIGIN}/vorrat"}).text
+    assert f'<a href="/fahrt/{j["id"]}">' in card  # the card names its journey in a list
+    assert "hx-swap-oob" not in card  # no details on this page
+    assert api.journey(j["id"])["vorrat_used_on"] == NOW.date().isoformat()
+
+
+def test_only_the_lists_count_as_the_way_back(app):
+    client, api = app
+    j = mit(api, "ask")
+    for referer in ("https://evil.example/vorrat", f"{ORIGIN}/alle", f"{ORIGIN}//evil.example/vorrat", ""):
+        weiter = post(client, f"/fahrt/{j['id']}/meldung", {"was": ""}, headers={"Referer": referer})
+        assert weiter.headers["location"] in (f"/fahrt/{j['id']}", "/vorrat"), referer
+        assert not weiter.headers["location"].startswith("//")
+
+
+def test_evidence_picture_from_the_vorrat(app):
+    client, api = app
+    j = mit(api, "reuse")
+    weiter = post(client, f"/fahrt/{j['id']}/nachweis", headers={"Referer": f"{ORIGIN}/vorrat"},
+                  files={"bild": ("screenshot.png", _png(), "image/png")})
+    assert weiter.headers["location"] == "/vorrat"
+    html = client.get("/vorrat").text
+    assert f'src="/evidence/{j["id"]}.jpg?v=' in html and "Bild entfernen" in html
+    with pymupdf.open(stream=client.get(f"/proof/{j['id']}.pdf").content) as doc:
+        assert len(doc[-1].get_images()) == 1  # the picture is the last page of the Nachweis-PDF
+
+
+# ---------------------------------------------------------------- Beantragt
+
+
+def test_beantragt_lists_the_claims_waiting_for_the_db(app):
+    client, api = app
+    post(client, f"/fahrt/{mit(api, 'claim')['id']}/beantragt")
+    offen = [j for j in api.overview()["journeys"] if j["verdict"]["state"] == "claimed"]
+    html = client.get("/beantragt").text
+    assert len(offen) == 2 and html.count('class="gf-karte td-karte"') == 2
+    summe = sum(j["verdict"]["amount_eur"] for j in offen)
+    assert f"2 Anträge warten auf die DB, zusammen {summe:.2f} €".replace(".", ",") in html
+    for j in offen:
+        assert f'id="betrag-{j["id"]}"' in html
+
+
+def test_paid_and_rejected_leave_the_list(app):
+    client, api = app
+    post(client, f"/fahrt/{mit(api, 'claim')['id']}/beantragt")
+    bezahlt, abgelehnt = [j for j in api.overview()["journeys"] if j["verdict"]["state"] == "claimed"]
+    zurueck = {"Referer": f"{ORIGIN}/beantragt"}
+    weiter = post(client, f"/fahrt/{bezahlt['id']}/angaben",
+                  {"claim_status": "ausgezahlt", "claim_amount": "7,50"}, headers=zurueck)
+    assert weiter.headers["location"] == "/beantragt"
+    post(client, f"/fahrt/{abgelehnt['id']}/angaben", {"claim_status": "abgelehnt"}, headers=zurueck)
+    assert (api.journey(bezahlt["id"])["claim_status"], api.journey(bezahlt["id"])["claim_amount"]) == ("ausgezahlt", 7.5)
+    assert api.journey(abgelehnt["id"])["claim_status"] == "abgelehnt"
+    assert "Keine offenen Anträge" in client.get("/beantragt").text
+    assert "ausgezahlt" in client.get("/alle?ergebnis=ausgezahlt").text.lower()

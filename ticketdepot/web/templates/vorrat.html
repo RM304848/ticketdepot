@@ -1,0 +1,27 @@
+{#- Tickets kept for later (Zugbindung lifted, not travelled), the one that runs out first on
+    top. "Hast du ein Ticket für …": a route search over the start and end stations. -#}
+{% extends "seite.html" %}
+{% import "gefuehl/komponenten.html" as k %}
+{% import "fahrt_teile.html" as f %}
+
+{% block inhalt %}
+{%- if not anzahl %}
+{{ k.leer("Kein Ticket im Vorrat", "Fährst du wegen einer Verspätung nicht, kommt das Ticket hierher. Es gilt dann für eine spätere Fahrt auf derselben Strecke.") }}
+{%- else %}
+<form class="td-strecke" method="get" action="/vorrat" role="search">
+  <p class="gf-leise">Hast du ein Ticket für …</p>
+  {{ k.feld("von", "Von", wert=von, platzhalter="z. B. Düsseldorf") }}
+  {{ k.feld("nach", "Nach", wert=nach, platzhalter="z. B. Frankfurt") }}
+  {{ k.knopf("Suchen", variante="zweit") }}
+</form>
+<p class="gf-leise td-treffer">{{ fahrten | length }} von {{ anzahl }} Tickets
+  {%- if von or nach %} · <a href="/vorrat">Alle zeigen</a>{% endif %}</p>
+<div class="td-liste">
+  {%- for j in fahrten %}
+  {{ f.aktion(j, j.departure[:10] == heute, liste=True, haupt=loop.first) }}
+  {%- else %}
+  {{ k.leer("Kein Ticket für diese Strecke", "Im Vorrat gilt ein Ticket nur für seine eigene Strecke.", "Alle zeigen", "/vorrat") }}
+  {%- endfor %}
+</div>
+{%- endif %}
+{% endblock %}

@@ -121,12 +121,17 @@
 </section>
 {%- endmacro %}
 
-{# The card with what to do now. At most one filled button (gf-knopf--haupt). #}
-{% macro aktion(j, reisetag=False, fehler=None) -%}
+{# The card with what to do now. On the journey page it stands under the heading; in a list
+   (liste) it names the journey itself, and only the first card has the filled button (haupt). #}
+{% macro aktion(j, reisetag=False, fehler=None, liste=False, haupt=True) -%}
+{%- set hauptknopf = "haupt" if haupt else "zweit" -%}
 {%- set v = j.verdict -%}
 {%- set spaet = verspaetung(v) if v.state != "future" else "" -%}
 <article class="gf-karte td-karte" id="fahrt-{{ j.id }}">
   <p class="gf-leise">{{ j.departure | tag }}{% if spaet %} · {{ spaet }}{% endif %}</p>
+  {%- if liste %}
+  <h2 class="gf-karte-titel"><a href="/fahrt/{{ j.id }}">{{ j.origin }} nach {{ j.destination }}</a></h2>
+  {%- endif %}
   {%- if fehler %}
   <p class="gf-fehler" role="alert">{{ k.symbol('warn') }}<span>{{ fehler }}</span></p>
   {%- endif %}
@@ -205,7 +210,7 @@
   {%- set entschaedigung = v.claim_kind == "entschaedigung" %}
   <p><b>{{ "Entschädigung" if entschaedigung else "Erstattung" }}: {{ v.amount_eur | eur }}</b></p>
   <p class="gf-leise">{{ v.detail }}</p>
-  <p>{{ k.knopf(("Entschädigung" if entschaedigung else "Erstattung") ~ " beantragen", href="/fahrt/" ~ j.id ~ "/antrag") }}</p>
+  <p>{{ k.knopf(("Entschädigung" if entschaedigung else "Erstattung") ~ " beantragen", href="/fahrt/" ~ j.id ~ "/antrag", variante=hauptknopf) }}</p>
   {% call formular(j, "beantragt") %}{{ k.knopf("Antrag ist schon abgeschickt", variante="zweit") }}{% endcall %}
   {{ kalender(j) }}
   {%- if entschaedigung %}{{ hoehere_gewalt() }}{{ ankunft(j, text="Anders angekommen?") }}
@@ -226,7 +231,7 @@
   <p><b>Im Vorrat, gültig bis {{ v.reuse_until | datum }}</b></p>
   <p class="gf-leise">{{ v.detail }} {{ regel("zugbindung") }}</p>
   {%- if j.has_pdf %}
-  <p>{{ k.knopf("Nachweis-PDF herunterladen", href="/proof/" ~ j.id ~ ".pdf") }}</p>
+  <p>{{ k.knopf("Nachweis-PDF herunterladen", href="/proof/" ~ j.id ~ ".pdf", variante=hauptknopf) }}</p>
   <p class="gf-leise">Auf dem Handy in Dateien oder Drive speichern, nicht nur im Chat lassen.</p>
   {%- endif %}
   {{ kalender(j) }}

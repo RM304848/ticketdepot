@@ -47,3 +47,8 @@
 .td-angaben dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--abstand-2); }
 .td-wert { overflow-wrap: anywhere; user-select: all; }
 .td-kopieren { padding: 0 var(--abstand-3); }
+
+/* Vorrat: "Hast du ein Ticket für …" with Von and Nach side by side where there is room. */
+.td-strecke { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--abstand-2); }
+.td-strecke > .gf-leise { flex-basis: 100%; margin: 0; }
+.td-strecke .gf-feld { flex: 1 1 12rem; }

@@ -4,6 +4,7 @@
 works without JavaScript; with HTMX a filter swaps only the list (alle_liste.html).
 "Fahrt": one journey, with its actions (the forms post to web/aktionen.py).
 "Antrag": what the DB claim form asks for, to copy over (api.claim_info).
+"Vorrat" and "Beantragt": the journeys of one state, each as a card with its actions.
 """
 
 from __future__ import annotations
@@ -36,6 +37,25 @@ def router(api: Api, g: TicketdepotGefuehl) -> APIRouter:
         if request.headers.get("hx-target") == "liste":  # a filter link: only the list
             return g.templates.TemplateResponse(request, "alle_teil.html", {**kontext, "filter_offen": True})
         return g.page(request, "alle.html", active="alle", filter_offen=False, **kontext)
+
+    @r.get("/vorrat")
+    def vorrat(request: Request):
+        alle = sorted((j for j in api.overview()["journeys"] if j["verdict"]["state"] == "reuse"),
+                      key=lambda j: j["verdict"]["reuse_until"])
+        von, nach = (request.query_params.get(k, "").strip() for k in ("von", "nach"))
+        fahrten = [j for j in alle if _fold(j["origin"]).startswith(_fold(von))
+                   and _fold(j["destination"]).startswith(_fold(nach))]
+        strecke = " ".join(t for t in (f"von {von}" if von else "", f"nach {nach}" if nach else "") if t)
+        return g.page(request, "vorrat.html", title="Vorrat" + (f": {strecke}" if strecke else ""),
+                      active="vorrat", fahrten=fahrten, anzahl=len(alle), von=von, nach=nach,
+                      heute=_heute())
+
+    @r.get("/beantragt")
+    def beantragt(request: Request):
+        fahrten = sorted((j for j in api.overview()["journeys"] if j["verdict"]["state"] == "claimed"),
+                         key=lambda j: j["claim_date"] or "")
+        return g.page(request, "beantragt.html", title="Beantragt", active="beantragt", fahrten=fahrten,
+                      summe=sum(j["verdict"]["amount_eur"] or 0 for j in fahrten), heute=_heute())
 
     @r.get("/fahrt/{journey_id:int}")
     def fahrt(request: Request, journey_id: int):
@@ -74,7 +94,11 @@ def _fahrt(api: Api, journey_id: int) -> dict:
 
 def fahrt_kontext(j: dict, fehler: str | None = None) -> dict:
     """What fahrt.html and fahrt_antwort.html need besides the journey."""
-    return {"j": j, "fehler": fehler, "reisetag": j["departure"][:10] == api_module._now().date().isoformat()}
+    return {"j": j, "fehler": fehler, "reisetag": j["departure"][:10] == _heute()}
+
+
+def _heute() -> str:
+    return api_module._now().date().isoformat()
 
 
 def _wahl(request: Request, cfg: dict) -> dict:
