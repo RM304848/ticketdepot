@@ -273,3 +273,58 @@ def test_filters_fold_behind_a_button_and_htmx_gets_only_the_list(app):
     assert "<html" not in teil and '<details class="td-filter" open>' in teil
     assert "<title>Alle Fahrten: Erstattung möglich · Ticketdepot</title>" in teil
     assert teil.count("<h1") == 1
+
+
+# ---------------------------------------------------------------- Antrag
+
+
+def test_the_claim_card_leads_to_the_claim_page(app):
+    client, api = app
+    j = mit(api, "claim")
+    card = client.get(f"/fahrt/{j['id']}").text
+    assert re.search(rf'class="gf-knopf gf-knopf--haupt" href="/fahrt/{j["id"]}/antrag">Entschädigung beantragen<', card)
+
+
+def test_the_claim_page_has_every_field_of_claim_info_as_plain_text(app):
+    client, api = app
+    j = mit(api, "claim")
+    info = api.claim_info(j["id"])
+    html = client.get(f"/fahrt/{j['id']}/antrag").text
+    assert re.search(r"<h1[^>]*>Entschädigung beantragen</h1>", html)
+    assert f'class="gf-rund gf-zurueck" href="/fahrt/{j["id"]}"' in html
+    for f in info["fields"]:
+        wert = f["value"].replace("&", "&amp;")
+        assert f'<dt class="gf-leise">{f["label"]}</dt>' in html
+        assert f'<span class="td-wert">{wert}</span>' in html  # selectable without JavaScript
+    assert html.count(" hidden>Kopieren</button>") == len(info["fields"]) + 1  # + the evidence line
+    assert f'href="{info["claim_url"]}"' in html and f'data-kopieren-beim-oeffnen="{j["order_number"]}"' in html
+    assert f'href="{info["form_url"]}"' in html
+    assert re.search(r'<script src="/statisch/ticketdepot\.js\?v=\w{8}" defer>', html)
+    assert client.get("/statisch/ticketdepot.js").status_code == 200
+
+
+def test_a_refund_claim_has_its_own_steps(app):
+    client, api = app
+    j = mit(api, "choose")
+    post(client, f"/fahrt/{j['id']}/wahl", {"choice": "erstattung"})
+    html = client.get(f"/fahrt/{j['id']}/antrag").text
+    assert re.search(r"<h1[^>]*>Erstattung beantragen</h1>", html)
+    assert "nicht angetreten" in html and "Nachweis der Verspätung" not in html
+
+
+def test_claim_sent_from_the_claim_page_goes_back_to_the_journey(app):
+    client, api = app
+    j = mit(api, "claim")
+    html = client.get(f"/fahrt/{j['id']}/antrag").text
+    assert f'<form method="post" action="/fahrt/{j["id"]}/beantragt">' in html
+    answer = post(client, f"/fahrt/{j['id']}/beantragt")
+    assert answer.status_code == 303 and answer.headers["location"] == f"/fahrt/{j['id']}"
+    assert api.journey(j["id"])["claim_status"] == "beantragt"
+
+
+def test_without_a_claim_the_claim_page_sends_to_the_journey(app):
+    client, api = app
+    j = mit(api, "ask")
+    answer = client.get(f"/fahrt/{j['id']}/antrag", follow_redirects=False)
+    assert answer.status_code == 303 and answer.headers["location"] == f"/fahrt/{j['id']}"
+    assert client.get("/fahrt/9999/antrag").status_code == 404

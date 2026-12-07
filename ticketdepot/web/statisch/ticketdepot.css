@@ -38,3 +38,12 @@
 .td-quellen { padding-left: var(--abstand-4); }
 .td-quellen li + li { margin-top: var(--abstand-2); }
 .td-quellen .gf-leise { display: block; }
+
+/* Antrag: steps, then label above value with its copy button. */
+.td-schritte { padding-left: var(--abstand-6); }
+.td-schritte li + li { margin-top: var(--abstand-2); }
+.td-angaben { margin: 0; }
+.td-angaben > div { padding: var(--abstand-2) 0; }
+.td-angaben dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--abstand-2); }
+.td-wert { overflow-wrap: anywhere; user-select: all; }
+.td-kopieren { padding: 0 var(--abstand-3); }

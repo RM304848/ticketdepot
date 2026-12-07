@@ -1,0 +1,56 @@
+{#- Claim at the DB: the steps, and every field of the DB form ready to copy. Without
+    JavaScript the values are plain text to select; ticketdepot.js adds the copy buttons. -#}
+{% extends "seite.html" %}
+{% import "gefuehl/komponenten.html" as k %}
+
+{% block kopf %}{{ super() }}<script src="{{ td_js_url }}" defer></script>{% endblock %}
+
+{% macro kopieren(wert, text="Kopieren") -%}
+<button class="gf-knopf gf-knopf--zweit td-kopieren" type="button" data-kopieren="{{ wert }}" hidden>{{ text }}</button>
+{%- endmacro %}
+
+{% block inhalt %}
+<p class="gf-leise">{{ j.origin }} nach {{ j.destination }}, {{ j.departure | tag }}</p>
+<p><b>{{ info.headline }}</b></p>
+
+<ol class="td-schritte">
+  <li>Bei bahn.de unter „Meine Reisen“ die Reise wählen. Ohne Kundenkonto über die Auftragssuche mit Auftragsnummer und Nachname.</li>
+  {%- if info.kind == "erstattung" %}
+  <li>Unter „Fahrgastrechte“ den Antrag starten und angeben, dass du die Fahrt nicht angetreten hast.</li>
+  {%- else %}
+  <li>Unter „Fahrgastrechte“ den Punkt „Entschädigung beantragen“ wählen.</li>
+  {%- endif %}
+  <li>Die Angaben unten übernehmen.</li>
+  <li>Nach dem Absenden hier „Antrag ist abgeschickt“ wählen.</li>
+</ol>
+
+<p class="td-reihe">
+  <a class="gf-knopf gf-knopf--haupt" href="{{ info.claim_url }}" target="_blank" rel="noopener noreferrer"
+     data-kopieren-beim-oeffnen="{{ info.order_number }}">bahn.de öffnen (neues Fenster)</a>
+  {{ kopieren(info.all_text, "Alle Angaben kopieren") }}
+</p>
+<p class="gf-leise" role="status" data-kopiert></p>
+
+<h2>Angaben für das Formular</h2>
+<dl class="td-angaben">
+  {%- for f in info.fields %}
+  <div>
+    <dt class="gf-leise">{{ f.label }}</dt>
+    <dd><span class="td-wert">{{ f.value }}</span> {{ kopieren(f.value) }}</dd>
+  </div>
+  {%- endfor %}
+  {%- if info.kind == "entschaedigung" and j.verdict.evidence %}
+  <div>
+    <dt class="gf-leise">Nachweis der Verspätung, falls die DB fragt</dt>
+    <dd><span class="td-wert">{{ j.verdict.evidence }}</span> {{ kopieren(j.verdict.evidence) }}</dd>
+  </div>
+  {%- endif %}
+</dl>
+
+<p class="gf-hinweis" data-zurueck hidden>Zurück von bahn.de: Hast du den Antrag abgeschickt?</p>
+<form method="post" action="/fahrt/{{ j.id }}/beantragt">
+  <input type="hidden" name="_token" value="{{ td_token }}">
+  {{ k.knopf("Antrag ist abgeschickt", variante="zweit") }}
+</form>
+<p class="gf-leise">Geht es online nicht: <a href="{{ info.form_url }}" target="_blank" rel="noopener noreferrer">Papierformular bei bahn.de (neues Fenster)</a></p>
+{% endblock %}

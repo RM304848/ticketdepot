@@ -3,6 +3,7 @@
 "Alle": every filter is part of the address, so a filter is a plain link and the page
 works without JavaScript; with HTMX a filter swaps only the list (alle_liste.html).
 "Fahrt": one journey, with its actions (the forms post to web/aktionen.py).
+"Antrag": what the DB claim form asks for, to copy over (api.claim_info).
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import re
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import RedirectResponse
 
 from .. import api as api_module
 from ..api import Api
@@ -40,6 +42,16 @@ def router(api: Api, g: TicketdepotGefuehl) -> APIRouter:
         j = _fahrt(api, journey_id)
         return g.page(request, "fahrt.html", title=f"{j['origin']} nach {j['destination']}",
                       active="alle", back="/alle", **fahrt_kontext(j))
+
+    @r.get("/fahrt/{journey_id:int}/antrag")
+    def antrag(request: Request, journey_id: int):
+        j = _fahrt(api, journey_id)
+        if not j["verdict"]["claim_kind"]:  # nothing to claim (any more): the journey itself
+            return RedirectResponse(f"/fahrt/{journey_id}", status_code=303)
+        info = api.claim_info(journey_id)
+        art = "Entschädigung" if info["kind"] == "entschaedigung" else "Erstattung"
+        return g.page(request, "antrag.html", title=f"{art} beantragen", active="alle",
+                      back=f"/fahrt/{journey_id}", j=j, info=info)
 
     @r.get("/ticket/{order_number}/loeschen")
     def loeschen(request: Request, order_number: str):

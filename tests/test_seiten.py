@@ -19,7 +19,8 @@ NOW = datetime(2026, 9, 30, 12, 0)
 #: The pages built so far; every new page is added here and gets every check below.
 #: /fahrt/1 to /fahrt/12 are the example journeys, every verdict state among them.
 SEITEN = ("/alle", "/alle?ergebnis=entschaedigung", "/alle?q=k%C3%B6ln", "/alle?anstehend=1",
-          *(f"/fahrt/{i}" for i in range(1, 13)), "/ticket/900000000101/loeschen")
+          *(f"/fahrt/{i}" for i in range(1, 13)), "/ticket/900000000101/loeschen",
+          "/fahrt/4/antrag", "/fahrt/7/antrag")
 GLYPHEN = "→↗✕◐☀☾‹›✓✔"
 CSS = Path(__file__).parent.parent / "ticketdepot" / "web" / "statisch" / "ticketdepot.css"
 
@@ -35,21 +36,25 @@ def client(tmp_path, monkeypatch):
 
 
 class _Teile(HTMLParser):
-    """Collects what the checks need: tags with their attributes, and the visible text."""
+    """Collects what the checks need: tags with their attributes, and the visible text.
+    Leaves out the values to copy on the claim page (span.td-wert): that is text for the DB
+    form, as api.claim_info writes it, not the app's own words (docs/neubau-plan.md, 6)."""
 
     def __init__(self):
         super().__init__()
-        self.tags, self.text, self._skip = [], [], 0
+        self.tags, self.text, self._skip, self._wert = [], [], 0, False
 
     def handle_starttag(self, tag, attrs):
         self.tags.append((tag, dict(attrs)))
         self._skip += tag in ("script", "style", "title")
+        self._wert = self._wert or (tag == "span" and dict(attrs).get("class") == "td-wert")
 
     def handle_endtag(self, tag):
         self._skip -= tag in ("script", "style", "title")
+        self._wert = self._wert and tag != "span"
 
     def handle_data(self, data):
-        if not self._skip:
+        if not self._skip and not self._wert:
             self.text.append(data)
 
 

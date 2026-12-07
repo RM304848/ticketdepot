@@ -59,7 +59,8 @@ def gefuehl(*, hosted: bool, token: str) -> TicketdepotGefuehl:
     )
     g.env.filters.update(datum=datum, tag=tag, uhrzeit=uhrzeit, eur=eur)
     g.env.globals.update(td_token=token, regeln=rules.config(), desktop=not hosted,
-                         td_css_url=_versioniert("ticketdepot.css"), td_htmx_url=_versioniert("htmx.min.js"))
+                         td_css_url=_versioniert("ticketdepot.css"), td_htmx_url=_versioniert("htmx.min.js"),
+                         td_js_url=_versioniert("ticketdepot.js"))
     return g
 
 

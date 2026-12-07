@@ -205,7 +205,8 @@
   {%- set entschaedigung = v.claim_kind == "entschaedigung" %}
   <p><b>{{ "Entschädigung" if entschaedigung else "Erstattung" }}: {{ v.amount_eur | eur }}</b></p>
   <p class="gf-leise">{{ v.detail }}</p>
-  {% call formular(j, "beantragt") %}{{ k.knopf("Antrag ist abgeschickt", variante="zweit") }}{% endcall %}
+  <p>{{ k.knopf(("Entschädigung" if entschaedigung else "Erstattung") ~ " beantragen", href="/fahrt/" ~ j.id ~ "/antrag") }}</p>
+  {% call formular(j, "beantragt") %}{{ k.knopf("Antrag ist schon abgeschickt", variante="zweit") }}{% endcall %}
   {{ kalender(j) }}
   {%- if entschaedigung %}{{ hoehere_gewalt() }}{{ ankunft(j, text="Anders angekommen?") }}
   {%- else %}<p class="gf-leise">{{ regel(v.rule) }}</p>{% endif %}
