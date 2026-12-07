@@ -1,0 +1,9 @@
+{#- The status line of the delay checks (arbeiter.py). While they run it asks every 3 s;
+    the answer after the round reloads the page (seiten.py, /pruefen/status). -#}
+{% macro zeile(s, oob=False) -%}
+<p class="gf-leise td-pruefung" id="pruefung" role="status"
+  {%- if s.laeuft %} hx-get="/pruefen/status?runde={{ s.runde }}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}
+  {%- if oob %} hx-swap-oob="true"{% endif %}>
+  {%- if s.laeuft %}Verspätungen werden abgerufen … {{ s.fertig }} von {{ s.gesamt }} (20 bis 60 s je Fahrt){% endif -%}
+</p>
+{%- endmacro %}

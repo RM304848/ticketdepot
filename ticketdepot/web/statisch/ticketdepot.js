@@ -1,5 +1,7 @@
-// Copy buttons on the claim page (/fahrt/{id}/antrag). Without JavaScript the buttons stay
-// hidden and the values are plain text to select.
+// Two improvements on top of pages that work without it:
+// - copy buttons on the claim page (/fahrt/{id}/antrag); without JavaScript they stay hidden
+//   and the values are plain text to select;
+// - PDFs dropped anywhere on the import page (/import) go into its form and are sent.
 "use strict";
 
 async function kopieren(text) {
@@ -49,4 +51,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const frage = document.querySelector("[data-zurueck]");
     if (beiBahn && frage) frage.hidden = false;
   });
+
+  const ablage = document.querySelector("[data-ablage]");
+  if (ablage) {
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const pdfs = [...e.dataTransfer.files].filter((f) => f.name.toLowerCase().endsWith(".pdf"));
+      if (!pdfs.length) return;
+      const liste = new DataTransfer();
+      pdfs.forEach((f) => liste.items.add(f));
+      ablage.querySelector('input[type="file"]').files = liste.files;
+      ablage.requestSubmit();
+    });
+  }
 });

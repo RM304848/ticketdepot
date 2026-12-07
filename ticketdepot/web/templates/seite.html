@@ -1,7 +1,21 @@
 {#- Every page of ticketdepot: the gefuehl Shell plus the app's own layout rules and HTMX.
-    Without JavaScript every form and filter still works, as a full page load. -#}
+    Without JavaScript every form and filter still works, as a full page load.
+    The account menu holds Info, and Beenden on the desktop or Abmelden on the home server. -#}
 {% extends "gefuehl/base.html" %}
 {% block kopf %}
 <link rel="stylesheet" href="{{ td_css_url }}">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <script src="{{ td_htmx_url }}" defer></script>
+{% endblock %}
+{% block konto_extra %}
+<p class="gf-konto-titel">Ticketdepot</p>
+<a class="gf-konto-punkt" href="/info">Info und Quellen</a>
+{%- if desktop %}
+<a class="gf-konto-punkt" href="/beenden">Beenden</a>
+{%- else %}
+<form method="post" action="/abmelden">
+  <input type="hidden" name="_token" value="{{ td_token }}">
+  <button class="gf-konto-punkt" type="submit">Abmelden</button>
+</form>
+{%- endif %}
 {% endblock %}

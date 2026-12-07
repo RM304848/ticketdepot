@@ -1,0 +1,17 @@
+{#- Version, where the data lives, and every rule with its source. -#}
+{% extends "seite.html" %}
+
+{% block inhalt %}
+<p>Ticketdepot {{ version }}.
+  {%- if desktop %} Lokale App: deine Daten bleiben auf diesem Rechner.
+  {%- else %} Auf deinem Heimserver: deine Daten bleiben dort.{% endif %}</p>
+<p class="gf-leise">Ticketdepot liest DB-Tickets, holt die tatsächlichen Ankunftszeiten und sagt, was dir nach den Fahrgastrechten zusteht. Es ersetzt keine Rechtsberatung. Die Regeln wurden zuletzt am {{ regeln.last_verified | datum }} mit bahn.de abgeglichen.</p>
+
+<h2>Regeln und Quellen</h2>
+<ul class="td-quellen">
+  {%- for r in regeln.rules.values() %}
+  <li>{% if r.source_url %}<a href="{{ r.source_url }}" target="_blank" rel="noopener noreferrer">{{ r.title }} (neues Fenster)</a>{% else %}<b>{{ r.title }}</b>{% endif %}
+    <span class="gf-leise">{{ r.text }}</span></li>
+  {%- endfor %}
+</ul>
+{% endblock %}

@@ -2,12 +2,13 @@
 {% extends "seite.html" %}
 {% import "gefuehl/komponenten.html" as k %}
 {% import "fahrt_teile.html" as f %}
+{% import "zahlen.html" as z %}
 
 {% block inhalt %}
 {%- if not fahrten %}
 {{ k.leer("Keine offenen Anträge", "Hast du eine Entschädigung oder Erstattung beantragt, wartet sie hier auf die Antwort der DB.") }}
 {%- else %}
-<p class="gf-leise">{{ fahrten | length }} {{ "Antrag wartet" if fahrten | length == 1 else "Anträge warten" }} auf die DB, zusammen {{ summe | eur }}.</p>
+{{ z.beantragt(fahrten, summe) }}
 <div class="td-liste">
   {%- for j in fahrten %}
   {{ f.aktion(j, liste=True, haupt=loop.first) }}

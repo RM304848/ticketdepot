@@ -1,9 +1,10 @@
-"""What the forms on the journey page change (docs/neubau-plan.md, section 4.3).
+"""What the forms change (docs/neubau-plan.md, section 4.3): a journey, the import, the
+delay checks, and on the desktop "Beenden".
 
 Each route takes a plain form, calls the same Api method the old page calls, and answers:
 - without JavaScript: 303 back to the page the form was on (the journey, or a list);
-- with HTMX: the new card; on the journey page plus the details out of band
-  (fahrt_antwort.html).
+- with HTMX: the new card; on the journey page plus the details out of band, in a list
+  plus its summary line (fahrt_antwort.html).
 A value the form cannot send (an unknown answer, a broken date) is a 400. A picture the
 Api refuses comes back as an error on the card.
 The token in every form is checked before any route (sicherheit.py).
@@ -24,16 +25,17 @@ from starlette.datastructures import UploadFile
 from .. import api as api_module
 from .. import rules
 from ..api import Api
-from .seiten import _fahrt, fahrt_kontext
+from .arbeiter import Arbeiter
+from .seiten import _fahrt, beantragt_daten, fahrt_kontext
 from .shell import TicketdepotGefuehl
 
 #: The fields of "Angaben" (and the arrival form); only those present in a form change.
 #: Pages that show journeys as cards with their actions.
-LISTEN = ("/vorrat", "/beantragt")
+LISTEN = ("/", "/vorrat", "/beantragt")
 ANGABEN = ("controlled", "claim_status", "claim_date", "claim_amount", "notes", "manual_arrival", "ridden")
 
 
-def router(api: Api, g: TicketdepotGefuehl) -> APIRouter:
+def router(api: Api, g: TicketdepotGefuehl, arbeiter: Arbeiter, *, quit_soon: Callable[[], None]) -> APIRouter:
     r = APIRouter()
 
     def antwort(request: Request, journey_id: int, aendern: Callable[[], object]) -> Response:
@@ -51,8 +53,11 @@ def router(api: Api, g: TicketdepotGefuehl) -> APIRouter:
                 return g.page(request, "fahrt.html", title=f"{j['origin']} nach {j['destination']}",
                               active="alle", back="/alle", status_code=422, **fahrt_kontext(j, fehler))
             return RedirectResponse(liste or f"/fahrt/{journey_id}", status_code=303)
-        return g.templates.TemplateResponse(request, "fahrt_antwort.html",
-                                            {**fahrt_kontext(api.journey(journey_id), fehler), "liste": bool(liste)})
+        seite = urlsplit(liste).path if liste else None
+        zahlen = {"/": {"summe": api.overview()["summary"]}, "/beantragt": beantragt_daten(api)}.get(seite, {})
+        return g.templates.TemplateResponse(request, "fahrt_antwort.html", {
+            **fahrt_kontext(api.journey(journey_id), fehler), "liste": bool(liste), "seite": seite,
+            "s": arbeiter.status(), **zahlen})
 
     async def formular(request: Request) -> dict:
         return {k: v for k, v in (await request.form()).items() if k != "_token"}
@@ -109,6 +114,43 @@ def router(api: Api, g: TicketdepotGefuehl) -> APIRouter:
             api.add_evidence(journey_id, base64.b64encode(data).decode())
 
         return await run_in_threadpool(antwort, request, journey_id, speichern)
+
+    @r.post("/fahrt/{journey_id:int}/pruefen")
+    def pruefen(request: Request, journey_id: int):
+        return antwort(request, journey_id, lambda: arbeiter.anstossen([journey_id]))
+
+    @r.post("/pruefen")
+    def alle_pruefen(request: Request):
+        """"Alle prüfen": every journey whose delays are not final yet."""
+        arbeiter.anstossen(api.due_checks())
+        return RedirectResponse(_liste(request.headers.get("referer")) or "/alle", status_code=303)
+
+    @r.post("/import")
+    async def importieren(request: Request):
+        ergebnisse = []
+        for teil in (await request.form()).getlist("pdf"):
+            if isinstance(teil, UploadFile) and teil.filename:
+                data = await teil.read()
+                ergebnisse.append(await run_in_threadpool(api.import_bytes, teil.filename, data))
+        if not ergebnisse:
+            ergebnisse = [{"ok": False, "message": "Keine Datei gewählt."}]
+        return _nach_import(request, ergebnisse)
+
+    def _nach_import(request: Request, ergebnisse: list[dict]) -> Response:
+        if any(e["ok"] for e in ergebnisse):
+            arbeiter.anstossen(api.due_checks())
+        return g.page(request, "import.html", title="Tickets hinzufügen", active="offen", back="/",
+                      ergebnisse=ergebnisse, status_code=200 if all(e["ok"] for e in ergebnisse) else 422)
+
+    if not g.hosted:  # the computer the app runs on: its Downloads folder, and quitting it
+        @r.post("/import/downloads")
+        def aus_downloads(request: Request):
+            return _nach_import(request, [api.import_downloads()])
+
+        @r.post("/beenden")
+        def beenden(request: Request):
+            quit_soon()
+            return g.page(request, "beendet.html", title="Ticketdepot ist beendet", active=None)
 
     @r.post("/ticket/{order_number}/loeschen")
     def loeschen(request: Request, order_number: str):

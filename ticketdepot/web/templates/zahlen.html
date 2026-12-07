@@ -1,0 +1,15 @@
+{#- The summary lines above a list; sent again out of band when a card changes. -#}
+{% macro offen(summe, oob=False) -%}
+{%- set teile = [] -%}
+{%- if summe.open_count %}{% set _ = teile.append(summe.open_count ~ (" Antrag bereit" if summe.open_count == 1 else " Anträge bereit") ~ ", " ~ (summe.open_eur | eur)) %}{% endif -%}
+{%- if summe.needs_input %}{% set _ = teile.append(summe.needs_input ~ (" Frage" if summe.needs_input == 1 else " Fragen")) %}{% endif -%}
+{%- if summe.due_soon %}{% set _ = teile.append(summe.due_soon ~ " bald fällig") %}{% endif -%}
+<p class="td-zahlen" id="zahlen"{% if oob %} hx-swap-oob="true"{% endif %}>{{ teile | join(" · ") if teile else "Nichts offen." }}</p>
+{%- endmacro %}
+
+{% macro beantragt(fahrten, summe, oob=False) -%}
+<p class="gf-leise td-zahlen" id="zahlen"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {%- if fahrten %}{{ fahrten | length }} {{ "Antrag wartet" if fahrten | length == 1 else "Anträge warten" }} auf die DB, zusammen {{ summe | eur }}.
+  {%- else %}Keine Anträge mehr offen.{% endif -%}
+</p>
+{%- endmacro %}

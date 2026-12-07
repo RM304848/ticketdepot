@@ -18,12 +18,12 @@ ORIGIN = "http://127.0.0.1:8775"
 NOW = datetime(2026, 9, 30, 12, 0)
 #: The pages built so far; every new page is added here and gets every check below.
 #: /fahrt/1 to /fahrt/12 are the example journeys, every verdict state among them.
-SEITEN = ("/alle", "/alle?ergebnis=entschaedigung", "/alle?q=k%C3%B6ln", "/alle?anstehend=1",
+SEITEN = ("/", "/import", "/info", "/beenden", "/alle", "/alle?ergebnis=entschaedigung", "/alle?q=k%C3%B6ln", "/alle?anstehend=1",
           *(f"/fahrt/{i}" for i in range(1, 13)), "/ticket/900000000101/loeschen",
           "/fahrt/4/antrag", "/fahrt/7/antrag",
           "/vorrat", "/vorrat?von=ulm", "/vorrat?nach=nirgendwo", "/beantragt")
 #: Pages that list no journey with the example data, so show no date at all.
-OHNE_DATUM = ("/alle?anstehend=1", "/vorrat?nach=nirgendwo")
+OHNE_DATUM = ("/import", "/beenden", "/alle?anstehend=1", "/vorrat?nach=nirgendwo")
 GLYPHEN = "→↗✕◐☀☾‹›✓✔"
 CSS = Path(__file__).parent.parent / "ticketdepot" / "web" / "statisch" / "ticketdepot.css"
 
@@ -163,12 +163,37 @@ def test_empty_list(tmp_path, monkeypatch):
 
 def test_manifest_has_shortcuts_and_the_share_target(client):
     m = client.get("/manifest.webmanifest").json()
-    assert {s["url"] for s in m["shortcuts"]} == {"/", "/alle"}
+    assert [s["url"] for s in m["shortcuts"]] == ["/", "/vorrat", "/alle", "/import"]
     assert m["share_target"]["action"] == "/teilen" and m["share_target"]["params"]["files"][0]["name"] == "pdf"
-    for icon in m["icons"]:
-        assert client.get(icon["src"]).status_code == 200, icon
+    assert m["display"] == "standalone" and m["start_url"] == "/"
+    assert client.get("/manifest.json").json() == m  # the address the Launchpad reads
 
 
-def test_the_old_service_worker_stays_until_the_old_page_goes(client):
-    """Step 7 switches to gefuehl's worker; until then the old page needs its share parking."""
-    assert "ticketdepot-geteilt" in client.get("/sw.js").text
+def test_icons_exist_in_their_stated_size(client):
+    from io import BytesIO
+
+    from PIL import Image
+
+    for icon in client.get("/manifest.webmanifest").json()["icons"]:
+        answer = client.get(icon["src"])
+        assert answer.status_code == 200, icon["src"]
+        n = int(icon["sizes"].split("x")[0])
+        assert Image.open(BytesIO(answer.content)).size == (n, n), icon["src"]
+    assert 'rel="apple-touch-icon" href="/icons/apple-touch-icon.png"' in client.get("/").text
+    touch = Image.open(BytesIO(client.get("/icons/apple-touch-icon.png").content))
+    # iOS rounds the corners itself and shows transparency as black: no alpha there.
+    assert touch.size == (180, 180) and touch.mode == "RGB"
+
+
+@pytest.mark.parametrize("seite", SEITEN)
+def test_external_links_open_safely(client, seite):
+    for tag in re.findall(r"<a [^>]*>", client.get(seite).text):
+        if 'href="http' in tag:
+            assert 'target="_blank"' in tag and 'rel="noopener noreferrer"' in tag, tag
+
+
+def test_the_service_worker_is_gefuehls(client):
+    """No share parking any more (docs/neubau-plan.md, 7): no ticket in any cache."""
+    sw = client.get("/sw.js").text
+    assert "ticketdepot-geteilt" not in sw and "/gefuehl/offline" in sw
+    assert client.get("/gefuehl/offline").status_code == 200

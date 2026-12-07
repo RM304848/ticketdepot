@@ -1,0 +1,41 @@
+{#- Tickets hinzufügen: PDFs upload (several at once; on the desktop also dropped on the
+    page, ticketdepot.js), the Downloads folder on the desktop, sharing on Android. -#}
+{% extends "seite.html" %}
+{% import "gefuehl/komponenten.html" as k %}
+
+{% block kopf %}{{ super() }}<script src="{{ td_js_url }}" defer></script>{% endblock %}
+
+{% block inhalt %}
+{%- if ergebnisse %}
+<section class="td-ergebnisse" role="status">
+  {%- for e in ergebnisse %}
+  {%- if e.ok %}<p class="gf-hinweis">{{ e.message }}</p>
+  {%- else %}<p class="gf-fehler">{{ k.symbol('warn') }}<span>{{ e.message }}</span></p>{% endif %}
+  {%- endfor %}
+  {%- if ergebnisse | selectattr("ok") | list %}<p>{{ k.knopf("Zu Offen", href="/", variante="zweit") }}</p>{% endif %}
+</section>
+{%- endif %}
+
+<form class="td-ablage" method="post" action="/import" enctype="multipart/form-data" data-ablage>
+  <input type="hidden" name="_token" value="{{ td_token }}">
+  <div class="gf-feld">
+    <label for="pdf">Ticket-PDFs von bahn.de</label>
+    <input id="pdf" name="pdf" type="file" accept="application/pdf,.pdf" multiple required aria-describedby="pdf-hinweis">
+    <p class="gf-hinweis gf-leise" id="pdf-hinweis">Mehrere auf einmal gehen.{% if desktop %} Am Computer auch: PDFs auf diese Seite ziehen.{% endif %}</p>
+  </div>
+  {{ k.knopf("Importieren") }}
+</form>
+
+{%- if desktop %}
+<h2>Aus dem Ordner Downloads</h2>
+<p class="gf-leise">Liest alle Tickets ein, die bahn.de in deinen Downloads abgelegt hat (Ticket_….pdf und DB_Ticket_….pdf). Schon bekannte werden aktualisiert.</p>
+<form method="post" action="/import/downloads">
+  <input type="hidden" name="_token" value="{{ td_token }}">
+  {{ k.knopf("Aus Downloads importieren", variante="zweit") }}
+</form>
+{%- else %}
+<h2>Vom Telefon teilen</h2>
+<p class="gf-leise">Auf Android: Ticketdepot einmal in Chrome installieren (Menü, „App installieren“). Danach in der Mail oder in Dateien das Ticket-PDF teilen und Ticketdepot wählen. Bist du gerade nicht angemeldet, melde dich an und teile noch einmal.</p>
+<p class="gf-leise">Auf dem iPhone: oben „Ticket-PDFs von bahn.de“ antippen und das PDF aus der Dateien-App wählen.</p>
+{%- endif %}
+{% endblock %}

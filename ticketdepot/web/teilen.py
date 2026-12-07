@@ -1,12 +1,13 @@
-"""POST /teilen: PDFs from a phone's share sheet, multipart/form-data, one or more in "pdf".
+"""POST /teilen: PDFs from a phone's share sheet (Android, manifest `share_target`),
+multipart/form-data, one or more in "pdf".
 
-Needs no token (see sicherheit.py). Answers in plain text for a Shortcut to show; a
-browser (Accept: text/html) is sent back to the list instead, with the result as a message.
+Needs no token (see sicherheit.py): the system sends none. A browser (Accept: text/html)
+is sent to Offen, which shows the result; anything else gets it as plain text. The delays
+of the new journeys are fetched right after (arbeiter.py).
 """
 
 from __future__ import annotations
 
-import base64
 from urllib.parse import quote
 
 from fastapi import APIRouter, Request
@@ -15,11 +16,12 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from ..api import Api
+from .arbeiter import Arbeiter
 
 SHARE_LIMIT = 40 * 1024 * 1024  # a few ticket PDFs at once; refuse anything bigger unread
 
 
-def router(api: Api) -> APIRouter:
+def router(api: Api, arbeiter: Arbeiter) -> APIRouter:
     r = APIRouter()
 
     @r.post("/teilen")
@@ -35,10 +37,12 @@ def router(api: Api) -> APIRouter:
                 continue
             data = await part.read()
             name = part.filename or "ticket.pdf"
-            result = await run_in_threadpool(api.import_pdf, name, base64.b64encode(data).decode())
+            result = await run_in_threadpool(api.import_bytes, name, data)
             messages.append(result["message"])
         if not messages:
             messages = ["Keine PDF erhalten: Das Formularfeld muss „pdf“ heißen."]
+        else:
+            arbeiter.anstossen(api.due_checks())
         text = "\n".join(messages)
         if "text/html" in request.headers.get("accept", ""):
             return RedirectResponse(f"/?geteilt={quote(text)}", status_code=303)

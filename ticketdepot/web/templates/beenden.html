@@ -1,0 +1,11 @@
+{% extends "seite.html" %}
+{% import "gefuehl/komponenten.html" as k %}
+
+{% block inhalt %}
+<p>Deine Daten bleiben gespeichert. Zum Weitermachen die App wieder starten.</p>
+<form method="post" action="/beenden">
+  <input type="hidden" name="_token" value="{{ td_token }}">
+  {{ k.knopf("Beenden") }}
+</form>
+<p>{{ k.knopf("Abbrechen", href="/", variante="zweit") }}</p>
+{% endblock %}

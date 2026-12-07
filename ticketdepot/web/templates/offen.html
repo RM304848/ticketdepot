@@ -1,0 +1,33 @@
+{#- Start page: what needs doing, journeys of today on top (docs/neubau-plan.md, 4.2). -#}
+{% extends "seite.html" %}
+{% import "gefuehl/komponenten.html" as k %}
+{% import "fahrt_teile.html" as f %}
+{% import "zahlen.html" as z %}
+{% import "pruefung.html" as p %}
+
+{% block kopfzeile %}
+<div class="td-kopfzeile">
+  <h1 class="gf-titel">{{ title }}</h1>
+  {%- if anzahl %}{{ k.knopf("Tickets hinzufügen", href="/import", variante="zweit") }}{% endif %}
+</div>
+{% endblock %}
+
+{% block inhalt %}
+{%- for zeile in geteilt %}
+<p class="gf-hinweis">{{ zeile }}</p>
+{%- endfor %}
+{%- if not anzahl %}
+{{ k.leer("Noch keine Tickets", "Lies ein DB-Ticket-PDF ein, dann steht es hier, mit Verspätung und Anspruch.", "Tickets hinzufügen", "/import") }}
+{%- else %}
+{{ z.offen(summe) }}
+{{ p.zeile(pruefung()) }}
+<div class="td-liste">
+  {%- for j in fahrten %}
+  {{ f.aktion(j, j.departure[:10] == heute, liste=True, haupt=j.id == haupt) }}
+  {%- else %}
+  {{ k.leer("Nichts offen", "Keine Frage, kein Antrag, keine Frist. Alle Fahrten stehen unter Alle.") }}
+  {%- endfor %}
+</div>
+<p class="td-reihe">{{ k.knopf("Alle Fristen in Kalender", href="/ics/alle.ics", variante="zweit") }}</p>
+{%- endif %}
+{% endblock %}

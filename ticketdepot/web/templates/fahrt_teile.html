@@ -143,6 +143,7 @@
   {%- elif v.state == "waiting" %}
   <p><b>{{ v.headline }}</b></p>
   <p class="gf-leise">{{ v.detail }}</p>
+  {% call formular(j, "pruefen") %}{{ k.knopf("Verspätung prüfen", variante="zweit") }}{% endcall %}
   {{ ankunft(j) }}
   {%- if reisetag %}{{ vorrat(j) }}{% endif %}
 
@@ -297,6 +298,9 @@
     {%- endif %}
     {%- if v.zugbindung_aufgehoben %}<dt>Zugbindung</dt><dd>aufgehoben</dd>{% endif %}
   </dl>
+  {%- if v.state not in ("future", "waiting") %}
+  {% call formular(j, "pruefen") %}{{ k.knopf("Verspätung neu prüfen", variante="zweit") }}{% endcall %}
+  {%- endif %}
   {%- if j.has_pdf %}
   <p>{{ k.knopf("Original-Ticket öffnen", href="/ticket/" ~ j.order_number ~ ".pdf", variante="zweit") }}</p>
   {%- endif %}

@@ -1,5 +1,5 @@
-"""The calls the UI makes, as POST /api/<method> (see web/__init__.py), plus the
-downloads served by GET (original ticket, Nachweis-PDF, calendar files)."""
+"""What the pages read and change (web/seiten.py, web/aktionen.py), plus the downloads
+served by GET (original ticket, Nachweis-PDF, calendar files)."""
 
 from __future__ import annotations
 
@@ -61,8 +61,11 @@ class Api:
     # --- import ----------------------------------------------------------------
 
     def import_pdf(self, filename: str, content_b64: str) -> dict:
+        return self.import_bytes(filename, base64.b64decode(content_b64))
+
+    def import_bytes(self, filename: str, data: bytes) -> dict:
         tmp = self._pdf_dir / f".upload-{os.getpid()}-{threading.get_ident()}.pdf"
-        tmp.write_bytes(base64.b64decode(content_b64))
+        tmp.write_bytes(data)
         try:
             return self._import_file(tmp, display_name=filename)
         finally:
@@ -94,7 +97,7 @@ class Api:
         copy.write_bytes(path.read_bytes())
         with self._lock:
             new = self._store.save_ticket(ticket, str(copy))
-        route = f"{ticket.journeys[0].origin} → {ticket.journeys[0].destination}"
+        route = f"{ticket.journeys[0].origin} nach {ticket.journeys[0].destination}"
         verb = "importiert" if new else "aktualisiert"
         return {"ok": True, "new": new, "message": f"Auftrag {ticket.order_number} ({route}) {verb}."}
 

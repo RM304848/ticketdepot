@@ -52,3 +52,9 @@
 .td-strecke { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--abstand-2); }
 .td-strecke > .gf-leise { flex-basis: 100%; margin: 0; }
 .td-strecke .gf-feld { flex: 1 1 12rem; }
+
+/* Offen: the heading with "Tickets hinzufügen" beside it, then one summary line. */
+.td-kopfzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--abstand-2); }
+.td-zahlen { margin-top: 0; }
+.td-pruefung:empty { display: none; }
+.td-ergebnisse > * + * { margin-top: var(--abstand-1); }

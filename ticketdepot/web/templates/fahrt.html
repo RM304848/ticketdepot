@@ -1,7 +1,9 @@
 {% extends "seite.html" %}
 {% import "fahrt_teile.html" as f %}
+{% import "pruefung.html" as p %}
 
 {% block inhalt %}
+{{ p.zeile(pruefung()) }}
 {{ f.aktion(j, reisetag, fehler) }}
 {{ f.details(j) }}
 {% endblock %}

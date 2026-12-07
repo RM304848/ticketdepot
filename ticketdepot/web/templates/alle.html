@@ -1,11 +1,17 @@
 {% extends "seite.html" %}
 {% import "gefuehl/komponenten.html" as k %}
+{% import "pruefung.html" as p %}
 
 {% block kopfzeile %}{% if not anzahl %}<h1 class="gf-titel">{{ title }}</h1>{% endif %}{% endblock %}
 {% block inhalt %}
 {%- if not anzahl %}
-{{ k.leer("Noch keine Tickets", "Lies ein DB-Ticket-PDF ein, dann steht es hier.", "Tickets hinzufügen", "/") }}
+{{ k.leer("Noch keine Tickets", "Lies ein DB-Ticket-PDF ein, dann steht es hier.", "Tickets hinzufügen", "/import") }}
 {%- else %}
 <div id="liste">{% include "alle_liste.html" %}</div>
+{{ p.zeile(pruefung()) }}
+<form method="post" action="/pruefen">
+  <input type="hidden" name="_token" value="{{ td_token }}">
+  {{ k.knopf("Alle Verspätungen prüfen", variante="zweit") }}
+</form>
 {%- endif %}
 {% endblock %}

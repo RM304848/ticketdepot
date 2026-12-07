@@ -388,7 +388,7 @@ def test_an_action_in_a_list_keeps_the_list(app):
     card = client.post(f"/fahrt/{j['id']}/genutzt", data={"_token": TOKEN},
                        headers={"HX-Request": "true", "HX-Current-URL": f"{ORIGIN}/vorrat"}).text
     assert f'<a href="/fahrt/{j["id"]}">' in card  # the card names its journey in a list
-    assert "hx-swap-oob" not in card  # no details on this page
+    assert f'id="details-{j["id"]}"' not in card  # no details on this page
     assert api.journey(j["id"])["vorrat_used_on"] == NOW.date().isoformat()
 
 

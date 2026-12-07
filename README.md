@@ -118,7 +118,7 @@ Tests: `.venv/bin/python -m pytest`. Echte Tickets für Parser-Tests gehören na
 | `ticketdepot/store.py` | SQLite im Benutzerordner, mit Schema-Migration |
 | `ticketdepot/api.py`, `web/` | API für die Oberfläche (FastAPI, uvicorn); nur `127.0.0.1`, Host-Prüfung und Token pro Start |
 | `ticketdepot/__main__.py` | Start: Server, Browser, Tray-Symbol, nur eine Instanz |
-| `ticketdepot/ui/` | Oberfläche (HTML/CSS/JS ohne Build-Schritt), Farben nur in `:root` von `style.css` |
+| `ticketdepot/web/templates/`, `web/statisch/` | Oberfläche: Seiten in der Shell von gefuehl (Jinja, HTMX), eigenes CSS nur für Layout |
 
 ## Release
 

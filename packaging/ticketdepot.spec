@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(SPECPATH).parent
 sys.path.insert(0, str(ROOT))
 from ticketdepot import __version__  # noqa: E402
+from PyInstaller.utils.hooks import collect_data_files  # noqa: E402
 
 ONEFILE = os.environ.get("BT_ONEFILE") == "1"
 MAC = sys.platform == "darwin"
@@ -18,7 +19,9 @@ a = Analysis(
     [str(ROOT / "packaging" / "launch.py")],
     pathex=[str(ROOT)],
     datas=[
-        (str(ROOT / "ticketdepot" / "ui"), "ticketdepot/ui"),
+        (str(ROOT / "ticketdepot" / "web" / "templates"), "ticketdepot/web/templates"),
+        (str(ROOT / "ticketdepot" / "web" / "statisch"), "ticketdepot/web/statisch"),
+        *collect_data_files("gefuehl"),  # its templates, stylesheet, texts, service worker
         (str(ROOT / "ticketdepot" / "data"), "ticketdepot/data"),
         (str(ROOT / "build" / "duckdb_extensions.zip"), "."),
         (str(ROOT / "LICENSE"), "."),

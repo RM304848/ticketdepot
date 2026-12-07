@@ -59,9 +59,9 @@ def test_a_page_without_session_goes_to_pocket_id_and_back(hosted):
     assert client.get("/ics/alle.ics", follow_redirects=False).status_code == 303
 
 
-def test_calls_and_shares_without_session_get_401(hosted):
+def test_forms_and_shares_without_session_get_401(hosted):
     client, _, _ = hosted
-    assert post(client, "/api/overview").status_code == 401
+    assert post(client, "/pruefen").status_code == 401
     share = client.post("/teilen", files={"pdf": ("x.pdf", b"%PDF", "application/pdf")})
     assert share.status_code == 401
 
@@ -80,21 +80,24 @@ def test_session_with_the_group_passes(hosted):
     client, z, _ = hosted
     login(client, z)
     assert client.get("/").status_code == 200
-    assert post(client, "/api/overview").json()["journeys"] == []
+    assert post(client, "/pruefen").status_code == 303
 
 
 def test_session_without_the_group_does_not(hosted):
     client, z, _ = hosted
     login(client, z, groups=("app-finos-user",))
     assert client.get("/", follow_redirects=False).status_code == 303
-    assert post(client, "/api/overview").status_code == 401
+    assert post(client, "/pruefen").status_code == 401
 
 
 def test_only_the_listed_paths_need_no_login(hosted):
     client, _, _ = hosted
-    for path in ("/healthz", "/api/ping", "/manifest.json", "/sw.js", "/offline.html", "/icons/icon-192.png"):
+    for path in ("/healthz", "/api/ping", "/manifest.json", "/manifest.webmanifest", "/sw.js",
+                 "/gefuehl/offline", "/icons/icon-192.png", "/statisch/ticketdepot.css"):
         assert client.get(path, follow_redirects=False).status_code == 200, path
-    for path in ("/", "/index.html", "/app.js", "/ticket/1.pdf", "/proof/1.pdf", "/evidence/1.jpg", "/ics/1.ics"):
+    for path in ("/", "/alle", "/vorrat", "/beantragt", "/import", "/info", "/fahrt/1", "/fahrt/1/antrag",
+                 "/ticket/1/loeschen", "/pruefen/status", "/ticket/1.pdf", "/proof/1.pdf", "/evidence/1.jpg",
+                 "/ics/1.ics"):
         assert client.get(path, follow_redirects=False).status_code == 303, path
 
 
@@ -102,18 +105,20 @@ def test_the_host_check_still_comes_first(hosted):
     client, z, _ = hosted
     login(client, z)
     assert client.get("/", headers={"Host": "evil.example"}).status_code == 403
-    assert post(client, "/api/overview", Origin="https://evil.example").status_code == 403
-    assert post(client, "/api/overview", **{"X-Ticketdepot-Token": "wrong"}).status_code == 403
+    assert post(client, "/pruefen", Origin="https://evil.example").status_code == 403
+    assert post(client, "/pruefen", **{"X-Ticketdepot-Token": "wrong"}).status_code == 403
 
 
 def test_no_quit_and_no_downloads_folder_on_the_home_server(hosted):
     client, z, quits = hosted
     login(client, z)
-    page = client.get("/").text
-    assert 'id="scan" type="button" hidden' in page and 'id="quit" type="button" hidden' in page
-    assert "{{" not in page
-    assert post(client, "/api/quit").status_code == 404
-    assert post(client, "/api/import_downloads").status_code == 404
+    page, imports = client.get("/").text, client.get("/import").text
+    assert 'href="/beenden"' not in page and "Aus Downloads" not in imports
+    assert 'action="/abmelden"' in page and "Vom Telefon teilen" in imports
+    assert "Auf deinem Heimserver" in client.get("/info").text
+    assert client.get("/beenden").status_code == 404
+    assert post(client, "/beenden").status_code in (404, 405)
+    assert post(client, "/import/downloads").status_code in (404, 405)
     assert not quits
 
 
@@ -121,9 +126,10 @@ def test_the_desktop_app_keeps_both(tmp_path, monkeypatch):
     monkeypatch.setenv("TICKETDEPOT_DATA", str(tmp_path / "data"))
     app = create_app(Api(), token=TOKEN, port=8775)
     with TestClient(app, base_url="http://127.0.0.1:8775") as client:
-        page = client.get("/").text
-        assert 'id="scan" type="button" >' in page and 'id="quit" type="button"  title=' in page
-        assert "Lokale App" in page and "{{" not in page
+        page, imports = client.get("/").text, client.get("/import").text
+        assert 'href="/beenden"' in page and 'action="/abmelden"' not in page
+        assert 'action="/import/downloads"' in imports and "Vom Telefon teilen" not in imports
+        assert "Lokale App" in client.get("/info").text
 
 
 def test_the_desktop_app_never_loads_zugang(tmp_path):

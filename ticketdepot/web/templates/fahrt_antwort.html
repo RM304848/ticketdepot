@@ -1,7 +1,15 @@
-{#- What an HTMX form gets back: the new card. On the journey page the details follow out of
-    band; in a list (Vorrat, Beantragt) the card names its journey instead. -#}
+{#- What an HTMX form gets back: the new card and the status line of the delay checks. On
+    the journey page the details follow out of band; in a list the card names its journey,
+    and the list's summary line follows. -#}
 {% import "fahrt_teile.html" as f %}
+{% import "zahlen.html" as z %}
+{% import "pruefung.html" as p %}
 {{ f.aktion(j, reisetag, fehler, liste=liste, haupt=not liste) }}
+{{ p.zeile(s, oob=True) }}
 {%- if not liste %}
 {{ f.details(j, oob=True) }}
+{%- elif seite == "/" %}
+{{ z.offen(summe, oob=True) }}
+{%- elif seite == "/beantragt" %}
+{{ z.beantragt(fahrten, summe, oob=True) }}
 {%- endif %}

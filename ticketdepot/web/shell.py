@@ -1,10 +1,6 @@
-"""gefuehl in ticketdepot: the Shell with its four sections, the manifest, the colour-mode
-cookie, and the date and money formats every page uses (TT.MM.JJJJ, 12,35 €).
-
-Until the old one-page UI is gone (docs/neubau-plan.md, step 7), two things point at it:
-the section Offen opens it, and /sw.js stays its service
-worker (it parks PDFs shared on Android for the old page). gefuehl's worker replaces it
-in step 7.
+"""gefuehl in ticketdepot: the Shell with its four sections, the manifest (with the
+Android share target), the colour-mode cookie, the service worker and offline page of
+gefuehl, and the date and money formats every page uses (TT.MM.JJJJ, 12,35 €).
 """
 
 from __future__ import annotations
@@ -14,11 +10,10 @@ from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from gefuehl import Gefuehl, Section
 
-from .. import rules
+from .. import __version__, rules
 
 PACKAGE = Path(__file__).parent
 STATISCH = PACKAGE / "statisch"
@@ -54,11 +49,12 @@ def gefuehl(*, hosted: bool, token: str) -> TicketdepotGefuehl:
             {"src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png",
              "purpose": "maskable"},
         ],
-        shortcuts=[{"name": "Offen", "url": "/"}, {"name": "Alle Fahrten", "url": "/alle"}],
+        shortcuts=[{"name": "Offen", "url": "/"}, {"name": "Vorrat", "url": "/vorrat"},
+                   {"name": "Alle Fahrten", "url": "/alle"}, {"name": "Tickets hinzufügen", "url": "/import"}],
         templates_dir=PACKAGE / "templates",
     )
     g.env.filters.update(datum=datum, tag=tag, uhrzeit=uhrzeit, eur=eur)
-    g.env.globals.update(td_token=token, regeln=rules.config(), desktop=not hosted,
+    g.env.globals.update(td_token=token, regeln=rules.config(), desktop=not hosted, version=__version__,
                          td_css_url=_versioniert("ticketdepot.css"), td_htmx_url=_versioniert("htmx.min.js"),
                          td_js_url=_versioniert("ticketdepot.js"))
     return g
@@ -68,13 +64,7 @@ def _versioniert(name: str) -> str:
     return f"/statisch/{name}?v={hashlib.sha256((STATISCH / name).read_bytes()).hexdigest()[:8]}"
 
 
-def install(app: FastAPI, g: Gefuehl, alter_worker: Path) -> None:
-    # /sw.js stays the old page's worker until step 7 (see above). Registered before
-    # gefuehl's own /sw.js, so it is the one that answers.
-    @app.get("/sw.js")
-    def worker():
-        return Response(alter_worker.read_bytes(), media_type="text/javascript")
-
+def install(app: FastAPI, g: Gefuehl) -> None:
     g.install(app)
     app.mount("/statisch", StaticFiles(directory=STATISCH), name="statisch")
 

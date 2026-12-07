@@ -5,6 +5,8 @@ launcher, the tray icon and the macOS menu bar (menubar.py) already use.
   then falls back to a free one) and `port`/`url` are known before serving starts.
 - `serve_forever()` blocks until `shutdown()`; `shutdown()` may come from any other
   thread and returns once the server has stopped.
+- It starts fetching delays in the background (arbeiter.py), first for the journeys
+  that ended since the last start.
 """
 
 from __future__ import annotations
@@ -37,7 +39,8 @@ class Laufzeit:
         self._socket = _bind(host, port)
         self.port = self._socket.getsockname()[1]
         app = create_app(api, token=self.token, port=self.port, hosts=self.extra_hosts,
-                         quit_soon=self.quit_soon, zugang=self.zugang)
+                         quit_soon=self.quit_soon, zugang=self.zugang, verspaetungen=True)
+        self.arbeiter = app.state.arbeiter
         # Fixed loop and protocol: no optional speed-ups picked at runtime, which keeps the
         # packaged app predictable. No log config: the packaged Windows app has no console.
         config = uvicorn.Config(app, loop="asyncio", http="h11", ws="none", lifespan="off",
@@ -53,6 +56,7 @@ class Laufzeit:
 
     def serve_forever(self) -> None:
         self._started.set()
+        self.arbeiter.anstossen(self.api.due_checks())  # delays of journeys over since the last start
         try:
             self._server.run(sockets=[self._socket])
         finally:
