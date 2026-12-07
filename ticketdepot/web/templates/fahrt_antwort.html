@@ -1,0 +1,4 @@
+{#- What an HTMX form gets back: the new card, and the details out of band. -#}
+{% import "fahrt_teile.html" as f %}
+{{ f.aktion(j, reisetag, fehler) }}
+{{ f.details(j, oob=True) }}

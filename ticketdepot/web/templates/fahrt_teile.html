@@ -1,0 +1,325 @@
+{#- The journey page in parts: the card with what to do now (aktion), and the details below
+    (details). Every action is a form: without JavaScript it posts and the page reloads; with
+    HTMX only the card is swapped and the details follow out of band (aktionen.py).
+    The words of the verdict come from rules.py; the words around them stand here. -#}
+{% import "gefuehl/komponenten.html" as k %}
+{% from "karte.html" import verspaetung, frist %}
+
+{% macro formular(j, pfad, datei=False) -%}
+<form class="td-formular" method="post" action="/fahrt/{{ j.id }}/{{ pfad }}"
+      hx-post="/fahrt/{{ j.id }}/{{ pfad }}" hx-target="#fahrt-{{ j.id }}" hx-swap="outerHTML"
+      {%- if datei %} enctype="multipart/form-data" hx-encoding="multipart/form-data"{% endif %}>
+  <input type="hidden" name="_token" value="{{ td_token }}">
+  {{ caller() }}
+</form>
+{%- endmacro %}
+
+{# Asks once more before something the user states (Vorrat, ticket used, picture removed):
+   a <details> instead of confirm(), so it works without JavaScript. #}
+{% macro rueckfrage(j, frage, text, pfad, knopf, name=None, wert=None) -%}
+<details class="td-rueckfrage">
+  <summary class="gf-knopf gf-knopf--zweit">{{ frage }}</summary>
+  {%- if text %}<p class="gf-leise">{{ text }}</p>{% endif %}
+  {% call formular(j, pfad) %}{{ k.knopf(knopf, variante="zweit", name=name, wert=wert) }}{% endcall %}
+</details>
+{%- endmacro %}
+
+{% macro regel(key) -%}
+{%- set r = regeln.rules.get(key) -%}
+{%- if r and r.source_url -%}
+<a href="{{ r.source_url }}" target="_blank" rel="noopener noreferrer">Regel bei bahn.de (neues Fenster)</a>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro hoehere_gewalt() -%}
+<p class="gf-leise">{{ regeln.force_majeure_line }} {{ regel("hoehere_gewalt") }}</p>
+{%- endmacro %}
+
+{% macro ankunft(j, offen=False, text="Ankunft selbst eintragen") -%}
+{%- set feld -%}
+{% call formular(j, "angaben") %}
+  {{ k.feld("ankunft-" ~ j.id, "Deine Ankunft am Ziel", name="manual_arrival", typ="datetime-local",
+            wert=(j.manual_arrival or "")[:16], pflicht=True) }}
+  {%- if not j.ridden %}<input type="hidden" name="ridden" value="ja">{% endif %}
+  {{ k.knopf("Ankunft speichern", variante="zweit") }}
+{% endcall %}
+{%- if j.manual_arrival %}
+{% call formular(j, "angaben") %}
+  <input type="hidden" name="manual_arrival" value="">
+  {{ k.knopf("Eigene Angabe löschen", variante="zweit") }}
+{% endcall %}
+{%- endif %}
+{%- endset -%}
+{%- if offen %}{{ feld }}{% else %}
+<details class="td-rueckfrage"{% if j.manual_arrival %} open{% endif %}>
+  <summary class="gf-knopf gf-knopf--zweit">{% if j.manual_arrival %}Ankunft laut dir: {{ j.manual_arrival | tag }}, {{ j.manual_arrival | uhrzeit }}{% else %}{{ text }}{% endif %}</summary>
+  {{ feld }}
+</details>
+{%- endif %}
+{%- endmacro %}
+
+{% macro anschluss(j) -%}
+{%- if j.verdict.can_report_missed %}
+{{ rueckfrage(j, "Anschluss verpasst?",
+   "Auch bei kleiner Verspätung hebt ein verpasster Anschluss auf diesem Ticket die Zugbindung auf.",
+   "meldung", "Ja, Anschluss verpasst", "was", "anschluss") }}
+{%- endif %}
+{%- endmacro %}
+
+{% macro vorrat(j) -%}
+{%- if j.verdict.zugbindung_aufgehoben %}
+{{ rueckfrage(j, "Doch nicht gefahren? In den Vorrat",
+   "Damit gibst du an, dass du nicht gefahren bist.", "vorrat", "Ja, in den Vorrat") }}
+{%- else %}
+{{ rueckfrage(j, "Zugbindung war aufgehoben? In den Vorrat",
+   "Damit gibst du an, dass die Zugbindung aufgehoben war (Prognose ab 20 min am Ziel, auch wenn der Zug später aufholt) und du nicht gefahren bist. Das steht so im Nachweis-PDF.",
+   "vorrat", "Ja, in den Vorrat") }}
+{%- endif %}
+{%- endmacro %}
+
+{% macro gemeldet(j) -%}
+{%- if j.reported %}
+{% call formular(j, "meldung") %}
+  <p class="gf-leise">Deine Angabe: {{ {"anschluss": "Anschluss verpasst", "ausfall": "Zug fiel aus",
+     "zugbindung": "Zugbindung war aufgehoben"}[j.reported] }}.</p>
+  {{ k.knopf("Angabe zurücknehmen", variante="zweit", name="was", wert="") }}
+{% endcall %}
+{%- endif %}
+{%- endmacro %}
+
+{% macro aendern(j) -%}
+{%- if j.ridden %}
+{% call formular(j, "antwort-zuruecksetzen") %}{{ k.knopf("Antwort ändern", variante="zweit") }}{% endcall %}
+{%- endif %}
+{%- endmacro %}
+
+{% macro kalender(j) -%}
+<p class="td-reihe">
+  {{ k.knopf("In Kalender", href="/ics/" ~ j.id ~ ".ics", variante="zweit") }}
+  {%- if j.google_calendar_url %}
+  <a class="gf-knopf gf-knopf--zweit" href="{{ j.google_calendar_url }}" target="_blank" rel="noopener noreferrer">Google Kalender (neues Fenster)</a>
+  {%- endif %}
+</p>
+{%- endmacro %}
+
+{% macro nachweis(j) -%}
+<section class="td-nachweis">
+  {%- if j.evidence_added %}
+  {%- set src = "/evidence/" ~ j.id ~ ".jpg?v=" ~ (j.evidence_added | urlencode) %}
+  <a href="{{ src }}" target="_blank" rel="noopener noreferrer"><img class="td-bild" src="{{ src }}" alt="Dein Nachweis-Bild"></a>
+  <p class="gf-leise">Nachweis-Bild vom {{ j.evidence_added | datum }}, im PDF auf der letzten Seite.</p>
+  {%- endif %}
+  {% call formular(j, "nachweis", datei=True) %}
+    {{ k.feld("bild-" ~ j.id, "Bild ersetzen" if j.evidence_added else "Nachweis-Bild hinzufügen", name="bild",
+              typ="file", pflicht=True,
+              hinweis="PNG oder JPEG, z. B. ein Screenshot der DB-Meldung „Zugbindung aufgehoben“. Kommt als eigene Seite ins Nachweis-PDF.") }}
+    {{ k.knopf("Bild speichern", variante="zweit") }}
+  {% endcall %}
+  {%- if j.evidence_added %}
+  {{ rueckfrage(j, "Bild entfernen", "Es fehlt dann auch im Nachweis-PDF.", "nachweis/entfernen", "Ja, entfernen") }}
+  {%- endif %}
+</section>
+{%- endmacro %}
+
+{# The card with what to do now. At most one filled button (gf-knopf--haupt). #}
+{% macro aktion(j, reisetag=False, fehler=None) -%}
+{%- set v = j.verdict -%}
+{%- set spaet = verspaetung(v) if v.state != "future" else "" -%}
+<article class="gf-karte td-karte" id="fahrt-{{ j.id }}">
+  <p class="gf-leise">{{ j.departure | tag }}{% if spaet %} · {{ spaet }}{% endif %}</p>
+  {%- if fehler %}
+  <p class="gf-fehler" role="alert">{{ k.symbol('warn') }}<span>{{ fehler }}</span></p>
+  {%- endif %}
+
+  {%- if v.state == "future" %}
+  <p>Reise steht an, ab {{ j.departure | uhrzeit }}, an {{ j.arrival | uhrzeit }}</p>
+  {%- if reisetag %}{{ vorrat(j) }}{% endif %}
+
+  {%- elif v.state == "waiting" %}
+  <p><b>{{ v.headline }}</b></p>
+  <p class="gf-leise">{{ v.detail }}</p>
+  {{ ankunft(j) }}
+  {%- if reisetag %}{{ vorrat(j) }}{% endif %}
+
+  {%- elif v.state == "missing" %}
+  <p><b>{{ v.headline }}</b></p>
+  <p class="gf-leise">{{ v.detail }}</p>
+  {% call formular(j, "meldung") %}{{ k.knopf("Zug fiel aus", variante="zweit", name="was", wert="ausfall") }}{% endcall %}
+  {{ ankunft(j) }}
+  {{ vorrat(j) }}
+
+  {%- elif v.state == "no_action" %}
+  <p><b>{{ v.headline }}</b></p>
+  <p class="gf-leise">{{ v.detail }}</p>
+  {{ anschluss(j) }}
+  {{ vorrat(j) }}
+
+  {%- elif v.state == "ask" %}
+  <p><b>{{ v.question }}</b></p>
+  {% call formular(j, "antwort") %}
+  <div class="td-antworten">
+    {%- for key in ("ja", "nein") %}
+    {%- set a = v.answers[key] %}
+    <button class="gf-knopf gf-knopf--zweit td-antwort" type="submit" name="ridden" value="{{ key }}">
+      <span>{{ v.answer_keys[key] }}: <b>{{ a.label }}</b></span>
+      {%- if a.also %}<span class="gf-leise">{{ a.also }}</span>{% endif %}
+    </button>
+    {%- endfor %}
+  </div>
+  {% endcall %}
+  <details class="td-warum">
+    <summary class="gf-knopf gf-knopf--zweit">Warum?</summary>
+    {%- for key in ("ja", "nein") %}
+    {%- set a = v.answers[key] %}
+    <p><b>{{ v.answer_keys[key] }}</b></p>
+    {%- if a.note %}<p class="gf-leise">{{ a.note }}</p>{% endif %}
+    {%- if a.condition %}<p class="gf-leise">{{ a.condition }}</p>{% endif %}
+    {%- if a.force_majeure %}{{ hoehere_gewalt() }}{% else %}<p class="gf-leise">{{ regel(a.rule) }}</p>{% endif %}
+    {%- endfor %}
+  </details>
+  {{ anschluss(j) }}
+  {{ gemeldet(j) }}
+
+  {%- elif v.state == "needs_arrival" %}
+  <p><b>{{ v.headline }}</b></p>
+  <p class="gf-leise">{{ v.detail }}</p>
+  {{ ankunft(j, offen=True) }}
+  {{ aendern(j) }}
+
+  {%- elif v.state == "choose" %}
+  <p><b>{{ v.headline }}</b> {{ v.detail }}</p>
+  {%- for o, titel, knopf, wahl in [
+        (v.options[0], "Geld zurück: " ~ (v.options[0].amount_eur | eur), "Erstattung wählen", "erstattung"),
+        (v.options[1], "Später fahren: gültig bis " ~ (v.reuse_limit | datum), "In den Vorrat", "vorrat")] %}
+  <section class="td-option">
+    <p><b>{{ titel }}</b></p>
+    <p class="gf-leise">{{ o.note }}</p>
+    {%- if o.condition %}<p class="gf-leise">{{ o.condition }}</p>{% endif %}
+    {% call formular(j, "wahl") %}{{ k.knopf(knopf, variante="zweit", name="choice", wert=wahl) }}{% endcall %}
+    <p class="gf-leise">{{ regel(o.rule) }}</p>
+  </section>
+  {%- endfor %}
+  {{ aendern(j) }}
+
+  {%- elif v.state == "claim" %}
+  {%- set entschaedigung = v.claim_kind == "entschaedigung" %}
+  <p><b>{{ "Entschädigung" if entschaedigung else "Erstattung" }}: {{ v.amount_eur | eur }}</b></p>
+  <p class="gf-leise">{{ v.detail }}</p>
+  {% call formular(j, "beantragt") %}{{ k.knopf("Antrag ist abgeschickt", variante="zweit") }}{% endcall %}
+  {{ kalender(j) }}
+  {%- if entschaedigung %}{{ hoehere_gewalt() }}{{ ankunft(j, text="Anders angekommen?") }}
+  {%- else %}<p class="gf-leise">{{ regel(v.rule) }}</p>{% endif %}
+  {{ aendern(j) }}
+
+  {%- elif v.state == "claimed" %}
+  <p><b>Beantragt{% if j.claim_date %} am {{ j.claim_date | datum }}{% endif %}: {{ v.amount_eur | eur }}</b></p>
+  {% call formular(j, "angaben") %}
+    <input type="hidden" name="claim_status" value="ausgezahlt">
+    {{ k.feld("betrag-" ~ j.id, "Ausgezahlter Betrag in €", name="claim_amount", typ="text",
+              wert=("%.2f" | format(v.amount_eur or 0)).replace(".", ",")) }}
+    {{ k.knopf("Ausgezahlt", variante="zweit") }}
+  {% endcall %}
+  {% call formular(j, "angaben") %}{{ k.knopf("Abgelehnt", variante="zweit", name="claim_status", wert="abgelehnt") }}{% endcall %}
+
+  {%- elif v.state == "reuse" %}
+  <p><b>Im Vorrat, gültig bis {{ v.reuse_until | datum }}</b></p>
+  <p class="gf-leise">{{ v.detail }} {{ regel("zugbindung") }}</p>
+  {%- if j.has_pdf %}
+  <p>{{ k.knopf("Nachweis-PDF herunterladen", href="/proof/" ~ j.id ~ ".pdf") }}</p>
+  <p class="gf-leise">Auf dem Handy in Dateien oder Drive speichern, nicht nur im Chat lassen.</p>
+  {%- endif %}
+  {{ kalender(j) }}
+  {{ rueckfrage(j, "Ticket genutzt", "Es verlässt dann den Vorrat.", "genutzt", "Ja, Ticket genutzt") }}
+  {{ nachweis(j) }}
+  {{ aendern(j) }}
+
+  {%- elif v.state == "none" %}
+  <p><b>{{ v.headline }}</b></p>
+  <p class="gf-leise">{{ v.detail }} {{ regel(v.rule) }}</p>
+  {%- if j.ridden == "ja" %}{{ ankunft(j, text="Anders angekommen?") }}{% endif %}
+  {{ anschluss(j) }}
+  {%- if j.ridden == "ja" %}{{ vorrat(j) }}{% endif %}
+  {{ aendern(j) }}
+
+  {%- else %}
+  <p><b>{{ v.headline }}</b></p>
+  {%- if v.detail %}<p class="gf-leise">{{ v.detail }}</p>{% endif %}
+  {%- endif %}
+  {{ frist(v) }}
+</article>
+{%- endmacro %}
+
+{% macro strecke(leg) -%}
+{%- set d = leg.delay -%}
+<li class="gf-zeile">
+  <span class="gf-zeile-text"><b>{{ leg.train }}</b>
+    <span class="gf-leise">{{ leg.origin }} {{ leg.departure | uhrzeit }} nach {{ leg.destination }} {{ leg.arrival | uhrzeit }}</span></span>
+  {%- if d %}
+  <span class="gf-marke">
+    {%- if d.status == "pending" %}noch offen
+    {%- elif d.status == "not_found" %}keine Daten
+    {%- elif d.dep_cancelled or d.arr_cancelled %}ausgefallen
+    {%- elif (d.delay_min or 0) > 0 %}an {{ d.arr_actual | uhrzeit }}, {{ d.delay_min }} min später
+    {%- else %}pünktlich{% endif -%}
+  </span>
+  {%- endif %}
+</li>
+{%- endmacro %}
+
+{# Everything else about the journey. oob: sent along with a swapped card (HTMX). #}
+{% macro details(j, oob=False) -%}
+{%- set v = j.verdict -%}
+<section class="td-details" id="details-{{ j.id }}"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <h2>Teilstrecken</h2>
+  <ul class="gf-liste td-strecken">
+    {%- for leg in j.legs %}{{ strecke(leg) }}{% endfor %}
+  </ul>
+  {%- if v.evidence %}
+  <p class="gf-leise">{{ v.evidence }}{% if j.delays_checked %} Abgerufen am {{ j.delays_checked | datum }}{% if j.delays_final %} (endgültig){% endif %}.{% endif %}</p>
+  {%- endif %}
+  {%- for w in v.warnings %}
+  <p class="gf-fehler">{{ k.symbol('warn') }}<span>{{ w }}</span></p>
+  {%- endfor %}
+
+  <h2>Ticket</h2>
+  <dl class="td-fakten">
+    <dt>Auftrag</dt><dd>{{ j.order_number }}</dd>
+    <dt>Tarif</dt><dd>{{ [j.fare, (j.travel_class ~ ". Klasse") if j.travel_class else None, j.trip_kind] | select | join(", ") }}</dd>
+    <dt>Preis</dt><dd>{{ j.price | eur }}{% if j.price_basis != j.price %}, Basis {{ j.price_basis | eur }} ({{ j.label }}){% endif %}</dd>
+    {%- if v.claim_limit and v.due_kind == "claim" %}
+    <dt>Frist bei der DB</dt><dd>Anträge laut bahn.de bis {{ v.claim_limit | datum }}</dd>
+    {%- endif %}
+    {%- if v.zugbindung_aufgehoben %}<dt>Zugbindung</dt><dd>aufgehoben</dd>{% endif %}
+  </dl>
+  {%- if j.has_pdf %}
+  <p>{{ k.knopf("Original-Ticket öffnen", href="/ticket/" ~ j.order_number ~ ".pdf", variante="zweit") }}</p>
+  {%- endif %}
+
+  {%- if v.sources %}
+  <h2>Quellen</h2>
+  <ul class="td-quellen">
+    {%- for key in v.sources %}{% set r = regeln.rules[key] %}
+    <li><a href="{{ r.source_url }}" target="_blank" rel="noopener noreferrer">{{ r.title }} (neues Fenster)</a>
+      <span class="gf-leise">{{ r.text }}</span></li>
+    {%- endfor %}
+  </ul>
+  {%- endif %}
+
+  <h2>Angaben</h2>
+  {% call formular(j, "angaben") %}
+    {% call k.feld("kontrolliert-" ~ j.id, "Kontrolliert? (nur für dich)", name="controlled", art="select") %}
+      {%- for key, text in regeln.controlled.items() %}<option value="{{ key }}"{% if key == (j.controlled or "") %} selected{% endif %}>{{ text }}</option>{% endfor %}
+    {% endcall %}
+    {% call k.feld("antrag-" ~ j.id, "Antrag", name="claim_status", art="select") %}
+      {%- for key, text in regeln.claim.items() %}<option value="{{ key }}"{% if key == (j.claim_status or "") %} selected{% endif %}>{{ text }}</option>{% endfor %}
+    {% endcall %}
+    {{ k.feld("beantragt-am-" ~ j.id, "Beantragt am", name="claim_date", typ="date", wert=j.claim_date or "") }}
+    {{ k.feld("ausgezahlt-" ~ j.id, "Ausgezahlt in €", name="claim_amount",
+              wert=("%.2f" | format(j.claim_amount)).replace(".", ",") if j.claim_amount is not none else "") }}
+    {{ k.feld("notiz-" ~ j.id, "Notiz", name="notes", wert=j.notes or "", platzhalter="z. B. Vorgangsnummer, Ersatzzug") }}
+    {{ k.knopf("Angaben speichern", variante="zweit") }}
+  {% endcall %}
+
+  <p>{{ k.knopf("Ticket löschen", href="/ticket/" ~ j.order_number ~ "/loeschen", variante="zweit") }}</p>
+</section>
+{%- endmacro %}

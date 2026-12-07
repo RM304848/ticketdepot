@@ -1,0 +1,12 @@
+{% extends "seite.html" %}
+{% import "gefuehl/komponenten.html" as k %}
+
+{% block inhalt %}
+<p>Auftrag {{ auftrag }}: {% for j in fahrten %}{{ j.origin }} nach {{ j.destination }} am {{ j.departure | datum }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+<p class="gf-leise">Das Ticket-PDF, deine Antworten, Angaben und Nachweis-Bilder werden gelöscht. Das lässt sich nicht rückgängig machen.</p>
+<form method="post" action="/ticket/{{ auftrag }}/loeschen">
+  <input type="hidden" name="_token" value="{{ td_token }}">
+  {{ k.knopf("Endgültig löschen") }}
+</form>
+<p>{{ k.knopf("Abbrechen", href=zurueck, variante="zweit") }}</p>
+{% endblock %}

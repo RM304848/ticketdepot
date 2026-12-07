@@ -1,5 +1,7 @@
-{#- Every page of ticketdepot: the gefuehl Shell plus the app's own layout rules. -#}
+{#- Every page of ticketdepot: the gefuehl Shell plus the app's own layout rules and HTMX.
+    Without JavaScript every form and filter still works, as a full page load. -#}
 {% extends "gefuehl/base.html" %}
 {% block kopf %}
 <link rel="stylesheet" href="{{ td_css_url }}">
+<script src="{{ td_htmx_url }}" defer></script>
 {% endblock %}

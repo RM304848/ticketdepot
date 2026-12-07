@@ -1,0 +1,7 @@
+{% extends "seite.html" %}
+{% import "fahrt_teile.html" as f %}
+
+{% block inhalt %}
+{{ f.aktion(j, reisetag, fehler) }}
+{{ f.details(j) }}
+{% endblock %}

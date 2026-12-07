@@ -1,7 +1,8 @@
 """The pages, rendered on the server in the gefuehl Shell (docs/neubau-plan.md, section 4).
 
-Step 3: "Alle", read only. Every filter is part of the address, so a filter is a plain
-link and the page works without JavaScript.
+"Alle": every filter is part of the address, so a filter is a plain link and the page
+works without JavaScript; with HTMX a filter swaps only the list (alle_liste.html).
+"Fahrt": one journey, with its actions (the forms post to web/aktionen.py).
 """
 
 from __future__ import annotations
@@ -9,8 +10,9 @@ from __future__ import annotations
 import re
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 
+from .. import api as api_module
 from ..api import Api
 from .shell import TicketdepotGefuehl
 
@@ -26,12 +28,41 @@ def router(api: Api, g: TicketdepotGefuehl) -> APIRouter:
         cfg = data["config"]
         wahl = _wahl(request, cfg)
         fahrten = [j for j in data["journeys"] if _passt(j, wahl)]
-        titel = _titel(wahl, cfg)
-        return g.page(request, "alle.html", title=titel, active="alle",
-                      fahrten=fahrten, anzahl=len(data["journeys"]), wahl=wahl,
-                      gruppen=_gruppen(data["journeys"], wahl, cfg))
+        kontext = dict(title=_titel(wahl, cfg), fahrten=fahrten, anzahl=len(data["journeys"]),
+                       wahl=wahl, gruppen=_gruppen(data["journeys"], wahl, cfg),
+                       aktive=sum(1 for k in FILTER if k != "q" and wahl[k]))
+        if request.headers.get("hx-target") == "liste":  # a filter link: only the list
+            return g.templates.TemplateResponse(request, "alle_teil.html", {**kontext, "filter_offen": True})
+        return g.page(request, "alle.html", active="alle", filter_offen=False, **kontext)
+
+    @r.get("/fahrt/{journey_id:int}")
+    def fahrt(request: Request, journey_id: int):
+        j = _fahrt(api, journey_id)
+        return g.page(request, "fahrt.html", title=f"{j['origin']} nach {j['destination']}",
+                      active="alle", back="/alle", **fahrt_kontext(j))
+
+    @r.get("/ticket/{order_number}/loeschen")
+    def loeschen(request: Request, order_number: str):
+        fahrten = [j for j in api.overview()["journeys"] if j["order_number"] == order_number]
+        if not fahrten:
+            raise HTTPException(404)
+        zurueck = f"/fahrt/{fahrten[0]['id']}"
+        return g.page(request, "loeschen.html", title="Ticket löschen?", active="alle", back=zurueck,
+                      auftrag=order_number, fahrten=fahrten, zurueck=zurueck)
 
     return r
+
+
+def _fahrt(api: Api, journey_id: int) -> dict:
+    try:
+        return api.journey(journey_id)
+    except KeyError:
+        raise HTTPException(404) from None
+
+
+def fahrt_kontext(j: dict, fehler: str | None = None) -> dict:
+    """What fahrt.html and fahrt_antwort.html need besides the journey."""
+    return {"j": j, "fehler": fehler, "reisetag": j["departure"][:10] == api_module._now().date().isoformat()}
 
 
 def _wahl(request: Request, cfg: dict) -> dict:

@@ -3,7 +3,7 @@ web/shell.py) grow next to the old one-page UI in ticketdepot/ui/, which is stil
 at / together with POST /api/<method> for it; both go in step 7 of docs/neubau-plan.md.
 
 Checks on every request: web/sicherheit.py. Login on the home server: web/anmeldung.py.
-Downloads: web/downloads.py. The share sheet upload: web/teilen.py. Starting and
+Downloads: web/downloads.py. What the forms of the pages change: web/aktionen.py. The share sheet upload: web/teilen.py. Starting and
 stopping: web/laufzeit.py.
 """
 
@@ -21,7 +21,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .. import __version__
 from ..api import Api
-from . import anmeldung, downloads, seiten, shell, sicherheit, teilen
+from . import aktionen, anmeldung, downloads, seiten, shell, sicherheit, teilen
 
 #: Api methods the old UI must not call through POST /api/<method> (served by GET instead).
 NOT_CALLABLE = ("ticket_pdf", "proof", "calendar", "evidence_image")
@@ -51,9 +51,10 @@ def create_app(api: Api, *, token: str, port: int, hosts: tuple[str, ...] = (),
     def ping():
         return api.ping()
 
-    g = shell.gefuehl(hosted=hosted)
+    g = shell.gefuehl(hosted=hosted, token=token)
     shell.install(app, g, alter_worker=ui_dir() / "sw.js")
     app.include_router(seiten.router(api, g))
+    app.include_router(aktionen.router(api, g))
     app.include_router(downloads.router(api))
     app.include_router(teilen.router(api))
 

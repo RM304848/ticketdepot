@@ -1,5 +1,5 @@
 """gefuehl in ticketdepot: the Shell with its four sections, the manifest, the colour-mode
-cookie, and the date formats every page uses (TT.MM.JJJJ).
+cookie, and the date and money formats every page uses (TT.MM.JJJJ, 12,35 €).
 
 Until the old one-page UI is gone (docs/neubau-plan.md, step 7), two things point at it:
 the sections Offen, Vorrat and Beantragt open its tabs, and /sw.js stays its service
@@ -17,6 +17,8 @@ from fastapi import FastAPI
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from gefuehl import Gefuehl, Section
+
+from .. import rules
 
 PACKAGE = Path(__file__).parent
 STATISCH = PACKAGE / "statisch"
@@ -41,7 +43,8 @@ class TicketdepotGefuehl(Gefuehl):
         return m
 
 
-def gefuehl(*, hosted: bool) -> TicketdepotGefuehl:
+def gefuehl(*, hosted: bool, token: str) -> TicketdepotGefuehl:
+    """`token`: the per-launch token, as the hidden field `_token` in every form (sicherheit.py)."""
     g = TicketdepotGefuehl(
         app="ticketdepot", name="Ticketdepot", hosted=hosted, sections=SECTIONS,
         description="Bahntickets sammeln, Verspätungen prüfen, Entschädigung beantragen.",
@@ -54,10 +57,14 @@ def gefuehl(*, hosted: bool) -> TicketdepotGefuehl:
         shortcuts=[{"name": "Offen", "url": "/"}, {"name": "Alle Fahrten", "url": "/alle"}],
         templates_dir=PACKAGE / "templates",
     )
-    g.env.filters.update(datum=datum, tag=tag, uhrzeit=uhrzeit)
-    css = (STATISCH / "ticketdepot.css").read_bytes()
-    g.env.globals["td_css_url"] = f"/statisch/ticketdepot.css?v={hashlib.sha256(css).hexdigest()[:8]}"
+    g.env.filters.update(datum=datum, tag=tag, uhrzeit=uhrzeit, eur=eur)
+    g.env.globals.update(td_token=token, regeln=rules.config(), desktop=not hosted,
+                         td_css_url=_versioniert("ticketdepot.css"), td_htmx_url=_versioniert("htmx.min.js"))
     return g
+
+
+def _versioniert(name: str) -> str:
+    return f"/statisch/{name}?v={hashlib.sha256((STATISCH / name).read_bytes()).hexdigest()[:8]}"
 
 
 def install(app: FastAPI, g: Gefuehl, alter_worker: Path) -> None:
@@ -99,3 +106,8 @@ def uhrzeit(wert) -> str:
     """14:05"""
     return f"{_zeit(wert):%H:%M}" if wert else ""
 
+
+
+def eur(wert) -> str:
+    """12,35 €"""
+    return f"{wert:,.2f} €".replace(",", "X").replace(".", ",").replace("X", ".") if wert is not None else ""

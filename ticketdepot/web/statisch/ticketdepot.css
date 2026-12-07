@@ -10,3 +10,31 @@
 
 .td-suche { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--abstand-2); }
 .td-suche .gf-feld { flex: 1 1 16rem; }
+
+/* Alle: the filters fold behind one button, so the first journeys show on a phone. */
+.td-filter { margin-top: var(--abstand-2); }
+.td-filter > summary { list-style: none; cursor: pointer; padding-left: 0; }
+.td-filter > summary::-webkit-details-marker { display: none; }
+.td-filter > .gf-leise { margin-top: var(--abstand-3); }
+
+/* Fahrt: the card with what to do now, then the details. */
+.td-formular .gf-feld { margin-top: var(--abstand-2); }
+.td-antworten { display: grid; gap: var(--abstand-2); }
+.td-antwort { width: 100%; min-height: 56px; flex-direction: column; align-items: flex-start;
+  justify-content: center; gap: 0; padding: var(--abstand-2) var(--abstand-4); text-align: left;
+  border: 1px solid currentColor; border-radius: var(--radius-gross); }
+.td-rueckfrage > summary, .td-warum > summary { list-style: none; cursor: pointer; padding-left: 0; }
+.td-rueckfrage > summary::-webkit-details-marker, .td-warum > summary::-webkit-details-marker { display: none; }
+.td-rueckfrage[open] > summary, .td-warum[open] > summary { margin-bottom: var(--abstand-1); }
+.td-rueckfrage > * + *, .td-warum > * + * { margin-top: var(--abstand-1); }
+.td-option { padding-top: var(--abstand-3); }
+.td-reihe { display: flex; flex-wrap: wrap; gap: var(--abstand-2); }
+.td-nachweis { margin-top: var(--abstand-3); }
+.td-bild { display: block; max-width: 100%; max-height: 16rem; border-radius: var(--radius-klein); }
+.td-details { margin-top: var(--abstand-6); }
+.td-strecken { list-style: none; padding: 0; margin: 0; }
+.td-fakten { display: grid; grid-template-columns: max-content 1fr; gap: var(--abstand-1) var(--abstand-4); margin: 0; }
+.td-fakten dd { margin: 0; }
+.td-quellen { padding-left: var(--abstand-4); }
+.td-quellen li + li { margin-top: var(--abstand-2); }
+.td-quellen .gf-leise { display: block; }

@@ -3,7 +3,10 @@
 Other websites open in the same browser can send requests to 127.0.0.1 too, so:
 - every request must carry our own Host header (blocks DNS rebinding);
 - every request that changes something (anything but GET/HEAD) must carry the
-  per-launch token that only our page knows, and no foreign Origin.
+  per-launch token that only our page knows, and no foreign Origin. The old page sends
+  the token as a header; the forms of the new pages as the hidden field `_token`
+  (they work without JavaScript). After a restart the token is new: a page still
+  open with HTMX gets HX-Refresh and reloads instead of failing silently.
 Two exceptions need no token, only no foreign Origin:
 - POST /teilen, the upload a phone's share sheet uses. The share sheet cannot know the
   token, but it sends no Origin either, while a browser always names the page a form
@@ -27,6 +30,8 @@ from fastapi.responses import PlainTextResponse
 
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 TOKEN_HEADER = "X-Ticketdepot-Token"
+TOKEN_FIELD = "_token"
+FORMS = ("application/x-www-form-urlencoded", "multipart/form-data")
 WITHOUT_TOKEN = ("/teilen", "/gefuehl/praeferenz")
 
 
@@ -65,9 +70,20 @@ def install(app: FastAPI, *, token: str, port: int, hosts: tuple[str, ...]) -> N
             if origin is not None and origin not in own_origins:
                 return PlainTextResponse("Forbidden", 403)
             if request.url.path not in WITHOUT_TOKEN and not secrets.compare_digest(
-                    request.headers.get(TOKEN_HEADER, "").encode(), token.encode()):
-                return PlainTextResponse("Forbidden", 403)
+                    (await _token(request)).encode(), token.encode()):
+                stale = {"HX-Refresh": "true"} if request.headers.get("hx-request") else None
+                return PlainTextResponse("Forbidden", 403, headers=stale)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+async def _token(request: Request) -> str:
+    if TOKEN_HEADER in request.headers:
+        return request.headers[TOKEN_HEADER]
+    if not request.headers.get("content-type", "").startswith(FORMS):
+        return ""
+    await request.body()  # kept, so the route reads the same body again
+    value = (await request.form()).get(TOKEN_FIELD)
+    return value if isinstance(value, str) else ""

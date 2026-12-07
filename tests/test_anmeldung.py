@@ -66,6 +66,16 @@ def test_calls_and_shares_without_session_get_401(hosted):
     assert share.status_code == 401
 
 
+def test_htmx_without_session_goes_to_the_login_and_back_to_its_page(hosted):
+    """A form or filter on a page whose session ran out: the whole page goes to the login."""
+    client, _, _ = hosted
+    htmx = {"HX-Request": "true", "HX-Current-URL": f"https://{HOST}/fahrt/3?x=1"}
+    for answer in (post(client, "/fahrt/3/antwort", **htmx),
+                   client.get("/alle?frist=1", headers={**htmx, "HX-Target": "liste"})):
+        assert answer.status_code == 401
+        assert answer.headers["HX-Redirect"] == "/auth/login?next=/fahrt/3%3Fx%3D1"
+
+
 def test_session_with_the_group_passes(hosted):
     client, z, _ = hosted
     login(client, z)

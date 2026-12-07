@@ -1,0 +1,32 @@
+{#- The part of "Alle" that a filter changes. A filter link swaps it with HTMX (target #liste,
+    the heading inside so it names the filter); without JavaScript the whole page loads.
+    The filters fold behind a "Filter" button so the first journeys show on a phone. -#}
+{% import "gefuehl/komponenten.html" as k %}
+{% import "karte.html" as td %}
+<h1 class="gf-titel">{{ title }}</h1>
+<form class="td-suche" method="get" action="/alle" role="search">
+  {{ k.feld("q", "Suchen nach Zug, Bahnhof, Auftrag oder Notiz", typ="search", wert=wahl.q) }}
+  {%- for name in ("ergebnis", "band", "frist", "anstehend") if wahl[name] %}
+  <input type="hidden" name="{{ name }}" value="{{ wahl[name] }}">
+  {%- endfor %}
+  {{ k.knopf("Suchen", variante="zweit") }}
+</form>
+
+<details class="td-filter"{% if filter_offen %} open{% endif %}>
+  <summary class="gf-knopf gf-knopf--zweit">Filter{% if aktive %}, {{ aktive }} aktiv{% endif %}</summary>
+  {%- for label, optionen in gruppen %}
+  <p class="gf-leise">{{ label }}</p>
+  {{ k.filter(label, optionen, "liste") }}
+  {%- endfor %}
+</details>
+
+<p class="gf-leise td-treffer">{{ fahrten | length }} von {{ anzahl }} Fahrten
+  {%- if fahrten | length != anzahl %} · <a href="/alle" hx-get="/alle" hx-target="#liste" hx-push-url="true">Filter zurücksetzen</a>{% endif %}</p>
+
+<div class="td-liste">
+  {%- for j in fahrten %}
+  {{ td.karte(j) }}
+  {%- else %}
+  {{ k.leer("Keine Treffer", "Keine Fahrt passt zu diesen Filtern.", "Filter zurücksetzen", "/alle") }}
+  {%- endfor %}
+</div>

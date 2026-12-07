@@ -17,7 +17,9 @@ TOKEN = "test-token"
 ORIGIN = "http://127.0.0.1:8775"
 NOW = datetime(2026, 9, 30, 12, 0)
 #: The pages built so far; every new page is added here and gets every check below.
-SEITEN = ("/alle", "/alle?ergebnis=entschaedigung", "/alle?q=k%C3%B6ln", "/alle?anstehend=1")
+#: /fahrt/1 to /fahrt/12 are the example journeys, every verdict state among them.
+SEITEN = ("/alle", "/alle?ergebnis=entschaedigung", "/alle?q=k%C3%B6ln", "/alle?anstehend=1",
+          *(f"/fahrt/{i}" for i in range(1, 13)), "/ticket/900000000101/loeschen")
 GLYPHEN = "→↗✕◐☀☾‹›✓✔"
 CSS = Path(__file__).parent.parent / "ticketdepot" / "web" / "statisch" / "ticketdepot.css"
 

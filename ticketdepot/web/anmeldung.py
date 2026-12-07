@@ -9,7 +9,7 @@ There are two modes and no third (docs/neubau-plan.md, section 3):
 
 Without a session a page (GET) is sent to the Pocket ID login and back to the same page;
 anything else gets 401, so the page's own calls and a share upload do not end up on the
-login page.
+login page. HTMX gets the 401 with HX-Redirect to the login, back to the page it came from.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse
@@ -62,10 +62,15 @@ def install(app: FastAPI, z) -> None:
         except HTTPException as e:
             if e.status_code != 303:
                 raise
+            htmx = bool(request.headers.get("hx-request"))
+            page = urlsplit(request.headers.get("hx-current-url", "/")) if htmx else request.url
+            target = page.path + (f"?{page.query}" if page.query else "")
+            login = f"/auth/login?next={quote(safe_next(target))}"
+            if htmx:  # back to the page the HTMX request came from
+                return PlainTextResponse("Nicht angemeldet.", 401, headers={"HX-Redirect": login})
             if request.method != "GET":
                 return PlainTextResponse("Nicht angemeldet.", 401)
-            target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
-            return RedirectResponse(f"/auth/login?next={quote(safe_next(target))}", status_code=303)
+            return RedirectResponse(login, status_code=303)
         return await call_next(request)
 
     z.install(app)

@@ -46,6 +46,11 @@ class Api:
         views = self._views(_now())
         return {"journeys": views, "summary": _summary(views), "config": rules.config() | {"version": __version__}}
 
+    def journey(self, journey_id: int) -> dict:
+        """One journey as in overview(). KeyError for an unknown id."""
+        with self._lock:
+            return self._view(self._store.journey(journey_id), _now())
+
     def due_checks(self) -> list[int]:
         """Journeys whose delays should be (re)fetched: arrived, and data not final yet."""
         now = _now()
