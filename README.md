@@ -16,52 +16,52 @@ Die App ist nicht signiert, deshalb warnt das System beim ersten Start:
 - **Windows:** „Der Computer wurde durch Windows geschützt“ → **Weitere Informationen** → **Trotzdem ausführen**.
 - **macOS:** Start wird blockiert → **Systemeinstellungen → Datenschutz & Sicherheit** → unten **Trotzdem öffnen**.
 
-Beenden über **Beenden** oben rechts auf der Seite oder das Symbol in der Taskleiste bzw. Menüleiste. Die App hat kein Dock-Symbol – vor dem Löschen oder Aktualisieren so beenden. Ein zweiter Start öffnet nur den Browser zur laufenden App. Hell oder dunkel: folgt dem Gerät; der Knopf ◐ / ☀ / ☾ oben rechts legt es fest. Daten: `%APPDATA%\Ticketdepot` bzw. `~/Library/Application Support/Ticketdepot` – sie bleiben bei Updates erhalten.
+Beenden über das Kontomenü oben rechts (**Beenden**) oder das Symbol in der Taskleiste bzw. Menüleiste. Die App hat kein Dock-Symbol – vor dem Löschen oder Aktualisieren so beenden. Ein zweiter Start öffnet nur den Browser zur laufenden App. Die Seite ist zuerst dunkel; der Knopf oben rechts schaltet auf hell, im Kontomenü gibt es dazu „System“ (folgt dem Gerät). Daten: `%APPDATA%\Ticketdepot` bzw. `~/Library/Application Support/Ticketdepot` – sie bleiben bei Updates erhalten.
+
+## Tickets hinzufügen
+
+**Tickets hinzufügen** oben auf „Offen“ nimmt mehrere PDFs auf einmal. Am Computer lassen
+sie sich auch auf die Seite ziehen, und **Aus Downloads importieren** liest alle
+Ticket-PDFs von bahn.de aus dem Ordner Downloads. Ein schon bekanntes Ticket wird
+aktualisiert, nicht doppelt angelegt. Danach holt die App die Verspätungen im
+Hintergrund, eine Fahrt nach der anderen; eine Zeile oben zeigt, wie weit sie ist.
 
 ## Auf dem Telefon
 
-Läuft Ticketdepot auf einem Rechner, den das Telefon erreicht (zum Beispiel ein
-Heimserver über Tailscale), lässt es sich wie eine App auf den Startbildschirm legen:
-iPhone: Safari › Teilen › **Zum Home-Bildschirm**; Android: Chrome › **App installieren**.
+Die Desktop-App antwortet nur unter `127.0.0.1` und `localhost` (Host-Prüfung in
+`ticketdepot/web/sicherheit.py`) und hat keine Anmeldung. Vom Telefon aus geht
+Ticketdepot nur über einen Heimserver mit Anmeldung (unten), erreichbar unter einer
+HTTPS-Adresse.
 
-**Tickets teilen statt hochladen:**
+Dort lässt es sich wie eine App auf den Startbildschirm legen: iPhone: Safari › Teilen ›
+**Zum Home-Bildschirm**; Android: Chrome › **App installieren**. Ticketdepot öffnet dann
+ohne Browserleiste, mit eigenem Symbol.
 
 - **Android:** In der installierten App steht Ticketdepot im **Teilen**-Menü für PDFs,
-  etwa aus der Mail oder dem DB Navigator. Dafür braucht die Adresse HTTPS.
-- **iPhone:** Safari kann eine Web-App nicht ins Teilen-Menü eintragen, ein Kurzbefehl
-  schon. Einmal einrichten:
-  1. App **Kurzbefehle** › **+**, oben **An Ticketdepot** nennen.
-  2. **(i)** › **Im Share-Sheet anzeigen** einschalten; bei „Empfange … aus dem
-     Share-Sheet“ nur **PDFs** anhaken.
-  3. Aktion **Wiederholen mit jedem Objekt** (in **Kurzbefehleingabe**).
-  4. In die Wiederholung **Inhalte von URL abrufen**:
-     URL `http://SERVER:8790/teilen` (`SERVER` = Name des Rechners),
-     **Mehr anzeigen** › **Methode** **POST**, **Hauptteil anfordern** **Formular**,
-     **Neues Feld hinzufügen** › **Datei**, Schlüssel `pdf`, Wert **Wiederholungsobjekt**.
-  5. Nach **Wiederholung beenden**: **Ergebnis anzeigen** mit **Wiederholungsergebnisse**.
+  etwa aus der Mail oder dem DB Navigator. Ist die Anmeldung abgelaufen, erst anmelden
+  und dann noch einmal teilen.
+- **iPhone:** Safari kann eine Web-App nicht ins Teilen-Menü eintragen. Dort
+  **Tickets hinzufügen** öffnen und das PDF aus der Dateien-App wählen.
 
-  Danach: im PDF **Teilen › An Ticketdepot**. Die Antwort lautet zum Beispiel
-  „Auftrag … (Hamburg → Berlin) importiert.“; ein schon bekanntes Ticket wird
-  „aktualisiert“, nicht doppelt angelegt.
-
-`POST /teilen` braucht kein Token der Seite: Ein Kurzbefehl kennt es nicht, schickt aber
-auch keinen `Origin`. Ein Browser nennt bei jedem Formular die Seite, von der es kommt –
-eine fremde Webseite wird deshalb abgelehnt, ebenso jeder fremde Hostname.
-
-**Auf dem Heimserver mit Pocket ID** meldet Ticketdepot selbst an
+**Heimserver mit Pocket ID:** Ticketdepot meldet selbst an
 (`ticketdepot/web/anmeldung.py`, mit zugang): Mit `TICKETDEPOT_LOGIN=pocket-id` und den
 Einstellungen des Clients kommt nur hinein, wer in `app-ticketdepot-user` ist. Ohne
 Anmeldung sind nur `/healthz`, `/api/ping`, das Manifest, der Service Worker, die
 Offline-Seite und die Symbole erreichbar. Die Namen der Adresse erlaubt
-`TICKETDEPOT_HOSTS`. „Beenden“ und „Aus Downloads“ gibt es dort nicht; viele PDFs auf
-einmal: `docker compose exec ticketdepot python -m ticketdepot --import <ordner>`.
-Teilen auf Android geht dort weiter, der iPhone-Kurzbefehl nicht: er hat keine
-Anmeldung. Auf dem iPhone dann *PDF importieren* in der Seite nehmen.
+`TICKETDEPOT_HOSTS`. „Beenden“ und „Aus Downloads“ gibt es dort nicht; abmelden geht im
+Kontomenü.
 
-**Noch nicht vom Telefon aus:** Ticketdepot antwortet nur unter `127.0.0.1` und
-`localhost` (Host-Prüfung in `ticketdepot/web/sicherheit.py`), und es hat keine Anmeldung. Bevor
-das Telefon es erreicht, muss der Name des Servers dort zugelassen werden und der
-Zugang auf die eigenen Geräte beschränkt sein (Tailscale).
+Viele PDFs auf einmal: in einen Ordner im Datenordner des Containers legen, dann
+
+```bash
+docker compose exec ticketdepot python -m ticketdepot --no-open --import /daten/<ordner>
+```
+
+Das geht auch, während Ticketdepot läuft: Die neuen Tickets stehen gleich auf der Seite.
+
+`POST /teilen` braucht kein Token der Seite, nimmt aber nur Formulare ohne `Origin` oder
+von der eigenen Adresse an; eine fremde Webseite wird abgelehnt, ebenso jeder fremde
+Hostname. Auf dem Heimserver braucht es außerdem die Anmeldung.
 
 ## Was die App pro Fahrt entscheidet
 

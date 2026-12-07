@@ -2,6 +2,14 @@
 
 Revised 2026-09-30 after validation against the repo. Supersedes the earlier handover.
 
+> **Since 0.2.0 the stack is different:** FastAPI and uvicorn instead of `http.server`,
+> pages rendered on the server with Jinja and HTMX in the gefuehl shell instead of
+> `index.html`/`app.js`/`style.css`. Plan and reasons: [`docs/neubau-plan.md`](docs/neubau-plan.md).
+> Still valid here: the guiding principle, the data model, the card contents (2), the
+> rules engine (3), the proof PDF (4), calendar export (6) and sources (7). Superseded:
+> the stack in Context and 0, the dashboard layout (5) and the visual design (8; colours,
+> light and dark now come from gefuehl, dark first).
+
 ## Context
 
 Local Python app, UI in the browser on `127.0.0.1`. No cloud, no hosting, no running costs — keep it that way. It imports DB ticket PDFs, fetches actual arrival data (DB IRIS real-time data via the Hugging Face dataset `piebro/deutsche-bahn-data`, the same source the open-source app **delay_bahn** uses) and recommends actions for delays. UI language is German.

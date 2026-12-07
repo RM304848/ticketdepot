@@ -7,22 +7,42 @@ GitHub-Release (`packaging/release_notes.py`), ohne ihn bricht der Release ab.
 
 ## Unveröffentlicht
 
-- **Auf dem Telefon als App:** Ticketdepot lässt sich auf den Startbildschirm
-  legen (iPhone: Safari › Teilen › „Zum Home-Bildschirm“; Android: Chrome ›
-  „App installieren“) und öffnet dann ohne Browserleiste, mit eigenem Symbol.
-  Eingabefelder sind auf dem Telefon groß genug, dass das iPhone nicht mehr
-  hineinzoomt, Knöpfe lassen sich leichter treffen, und nichts verschwindet
-  unter der Kamera-Aussparung.
+## 0.2.0 – 2026-12-07
+
+- **Neue Oberfläche in vier Bereichen:** Offen, Vorrat, Beantragt und Alle,
+  auf dem Telefon unten, am Computer links. **Offen** zeigt nur, was zu tun ist,
+  Fahrten von heute oben, und darüber eine Zeile wie „1 Antrag bereit, 17,50 € ·
+  2 Fragen“. Die Seiten funktionieren auch ohne JavaScript.
+- **Jede Fahrt hat eine eigene Seite** mit Teilstrecken, Quellen, „Angaben
+  bearbeiten“ und Löschen. Die Filter in **Alle** stehen in der Adresse und
+  lassen sich als Lesezeichen ablegen; auf dem Telefon liegen sie hinter „Filter“.
+- **Antrag stellen:** Eine Seite zeigt alles, was das Formular der DB fragt, mit
+  Knöpfen zum Kopieren. Danach „Antrag abgeschickt“; offene Anträge stehen unter
+  **Beantragt**, mit ausgezahlt oder abgelehnt.
+- **Tickets hinzufügen** (oben auf Offen): mehrere PDFs auf einmal, am Computer
+  auch durch Ziehen auf die Seite oder aus dem Ordner Downloads.
+- **Verspätungen holt die App selbst,** im Hintergrund nach dem Start, nach einem
+  Import und von Zeit zu Zeit, auch wenn die Seite zu ist. Eine Zeile zeigt, wie
+  weit sie ist, danach lädt die Seite neu.
+- **Zuerst dunkel:** Die Seite startet im dunklen Design. Der Knopf oben rechts
+  schaltet auf hell, im Kontomenü gibt es dazu „System“ (folgt dem Gerät). Die
+  frühere Wahl wird nicht übernommen.
+- **Info und Quellen** im Kontomenü: Version, alle Regeln und ihre Seiten bei
+  bahn.de. Dort steht auch **Beenden**.
+- **Auf dem Telefon als App** (über einen Heimserver mit HTTPS): Ticketdepot
+  lässt sich auf den Startbildschirm legen (iPhone: Safari › Teilen › „Zum
+  Home-Bildschirm“; Android: Chrome › „App installieren“) und öffnet dann ohne
+  Browserleiste, mit eigenem Symbol. Knöpfe lassen sich leicht treffen, und
+  nichts verschwindet unter der Kamera-Aussparung.
 - **Tickets aus anderen Apps teilen:** Auf Android steht die installierte App im
   „Teilen“-Menü für PDFs, etwa aus der Mail oder dem DB Navigator. Auf dem iPhone
-  bringt ein Kurzbefehl „An Ticketdepot“ dasselbe ins Teilen-Menü; wie man ihn
-  einmal einrichtet, steht im README unter „Auf dem Telefon“. Ohne Kurzbefehl holt
-  „PDF importieren“ das Ticket aus der Dateien-App.
+  gibt es dafür keinen Kurzbefehl mehr: „Tickets hinzufügen“ holt das PDF aus der
+  Dateien-App.
+- **Heimserver:** Die Anmeldung mit Pocket ID macht Ticketdepot jetzt selbst,
+  abmelden geht im Kontomenü. `--import <ordner>` importiert auch, während
+  Ticketdepot schon läuft.
 - **Server nicht erreichbar:** Statt einer Fehlerseite des Browsers sagt
-  Ticketdepot, dass der Server gerade nicht antwortet, mit „Erneut versuchen“.
-  Installieren, Teilen und diese Seite brauchen eine HTTPS-Adresse (oder den
-  Rechner selbst).
-
+  Ticketdepot, dass der Server gerade nicht antwortet.
 - **Mac:** Das Symbol in der Menüleiste ist jetzt ein schlichtes Ticket wie die
   anderen Symbole dort und passt sich hellem und dunklem Modus an. Darüber
   „Öffnen“ und „Beenden“.

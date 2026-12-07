@@ -80,6 +80,22 @@ def test_ping_and_bulk_calendar(server):
     assert body.startswith(b"BEGIN:VCALENDAR\r\n")
 
 
+
+def test_a_second_launch_with_import_imports_into_the_running_app(server, tmp_path, monkeypatch, capsys):
+    """docker compose exec ticketdepot python -m ticketdepot --import <ordner> (README)."""
+    import sys
+
+    from ticketdepot import __main__ as start
+
+    ordner = tmp_path / "neu"
+    ordner.mkdir()
+    ticket = next((Path(__file__).parent.parent / "testdaten").glob("Ticket_*.pdf"))
+    (ordner / ticket.name).write_bytes(ticket.read_bytes())
+    monkeypatch.setattr(sys, "argv", ["ticketdepot", "--no-open", "--port", str(server.port), "--import", str(ordner)])
+    start.main()
+    assert "1 neu importiert" in capsys.readouterr().out
+    assert b'id="fahrt-' in request(server, "GET", "/alle")[2]  # the running app shows it
+
 def test_unknown_downloads_404(server):
     assert request(server, "GET", "/proof/999.pdf")[0] == 404
     assert request(server, "GET", "/ticket/1.pdf")[0] == 404

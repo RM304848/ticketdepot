@@ -15,6 +15,20 @@ The released binaries bundle the following components.
 | PyObjC (macOS, via pystray) | MIT | https://github.com/ronaldoussoren/pyobjc |
 | six (via pystray) | MIT | https://github.com/benjaminp/six |
 | htmx 2.0.4 (`ticketdepot/web/statisch/htmx.min.js`) | 0BSD | https://github.com/bigskysoftware/htmx |
+| FastAPI | MIT | https://github.com/fastapi/fastapi |
+| Starlette | BSD-3-Clause | https://github.com/Kludex/starlette |
+| uvicorn | BSD-3-Clause | https://github.com/Kludex/uvicorn |
+| Jinja2 | BSD-3-Clause | https://github.com/pallets/jinja |
+| MarkupSafe | BSD-3-Clause | https://github.com/pallets/markupsafe |
+| python-multipart | Apache-2.0 | https://github.com/Kludex/python-multipart |
+| Pydantic, pydantic-core, typing-inspection | MIT | https://github.com/pydantic/pydantic |
+| AnyIO | MIT | https://github.com/agronholm/anyio |
+| h11 | MIT | https://github.com/python-hyper/h11 |
+| click (via uvicorn) | BSD-3-Clause | https://github.com/pallets/click |
+| idna (via AnyIO) | BSD-3-Clause | https://github.com/kjd/idna |
+| annotated-types, annotated-doc | MIT | https://github.com/annotated-types/annotated-types |
+| typing_extensions | PSF-2.0 | https://github.com/python/typing_extensions |
+| gefuehl 0.6.0 (`vendor/`; shell, styles, service worker) | by the author of Ticketdepot | `vendor/gefuehl-0.6.0-py3-none-any.whl` |
 | CPython | PSF License | https://www.python.org |
 | PyInstaller bootloader | GPL-2.0 with bootloader exception | https://github.com/pyinstaller/pyinstaller |
 

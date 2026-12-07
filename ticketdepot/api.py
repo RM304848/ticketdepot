@@ -60,9 +60,6 @@ class Api:
 
     # --- import ----------------------------------------------------------------
 
-    def import_pdf(self, filename: str, content_b64: str) -> dict:
-        return self.import_bytes(filename, base64.b64decode(content_b64))
-
     def import_bytes(self, filename: str, data: bytes) -> dict:
         tmp = self._pdf_dir / f".upload-{os.getpid()}-{threading.get_ident()}.pdf"
         tmp.write_bytes(data)

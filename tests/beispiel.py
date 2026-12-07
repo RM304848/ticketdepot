@@ -7,7 +7,6 @@ describes them; a missing entry means no delay data yet.
 
 from __future__ import annotations
 
-import base64
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -33,7 +32,7 @@ MINUTEN = {
 def fuellen(api) -> None:
     """Imports every test ticket into `api` and stores the delays above."""
     for pdf in sorted(TESTDATEN.glob("Ticket_*.pdf")):
-        assert api.import_pdf(pdf.name, base64.b64encode(pdf.read_bytes()).decode())["ok"], pdf
+        assert api.import_bytes(pdf.name, pdf.read_bytes())["ok"], pdf
     for j in api.overview()["journeys"]:
         minutes = MINUTEN.get(j["order_number"])
         if not minutes or j["idx"] >= len(minutes):

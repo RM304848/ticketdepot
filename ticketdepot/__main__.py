@@ -2,7 +2,8 @@
 tray / menu-bar icon to reopen or quit.
 
 A second launch finds the running instance (fixed port 8775, or the port written
-to the data folder when 8775 was taken) and just opens the browser to it.
+to the data folder when 8775 was taken) and just opens the browser to it; with
+`--import <folder>` it imports into the same data folder first.
 """
 
 from __future__ import annotations
@@ -34,6 +35,10 @@ def main() -> None:
     port_file = data_dir() / "port"
     for port in dict.fromkeys((args.port, _read_port(port_file))):
         if port and _running(port):
+            if args.import_dir:  # same data folder: the running app sees the new tickets
+                from .api import Api
+
+                print(Api().import_folder(args.import_dir)["message"])
             if not args.no_open:
                 webbrowser.open(f"http://127.0.0.1:{port}/")
             print(f"Ticketdepot läuft bereits auf http://127.0.0.1:{port}/")

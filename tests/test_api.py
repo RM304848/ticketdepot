@@ -26,7 +26,7 @@ def api(tmp_path, monkeypatch):
     monkeypatch.setattr(api_module, "_now", lambda: NOW)
     api = api_module.Api()
     for pdf in (ICE_619, ICE_2466):
-        assert api.import_pdf(pdf.name, base64.b64encode(pdf.read_bytes()).decode())["ok"]
+        assert api.import_bytes(pdf.name, pdf.read_bytes())["ok"]
     _set_delay(api, "ICE 619", 63)
     _set_delay(api, "ICE 726", 3)
     _set_delay(api, "ICE 2466", 75)
