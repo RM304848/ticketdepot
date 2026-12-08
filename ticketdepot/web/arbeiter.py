@@ -30,7 +30,7 @@ class Arbeiter:
         self._aktuell: int | None = None
         self._thread: threading.Thread | None = None
         self._gesamt = self._fertig = self._fehler = 0
-        self._begonnen = 0.0
+        self._begonnen: float | None = None  # None: no round yet (monotonic() can be small after a boot)
         self.runde = 0
 
     def anstossen(self, ids: Iterable[int]) -> None:
@@ -51,7 +51,8 @@ class Arbeiter:
     def nachsehen(self, faellig: Callable[[], list[int]]) -> None:
         """Starts a round with `faellig()` unless one ran in the last WIEDER_NACH seconds."""
         with self._lock:
-            ruhig = self._thread is None and time.monotonic() - self._begonnen > WIEDER_NACH
+            ruhig = self._thread is None and (self._begonnen is None
+                                              or time.monotonic() - self._begonnen > WIEDER_NACH)
         if self.an and ruhig:
             self.anstossen(faellig())
 

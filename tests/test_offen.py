@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from ticketdepot import api as api_module
 from ticketdepot import rules
 from ticketdepot.web import create_app
+from ticketdepot.web import arbeiter
 from ticketdepot.web.arbeiter import Arbeiter
 from tests.beispiel import fuellen
 
@@ -198,6 +199,7 @@ def test_a_worker_that_is_off_does_nothing():
 
 
 def test_offen_starts_a_round_at_most_every_15_minutes(monkeypatch):
+    monkeypatch.setattr(arbeiter.time, "monotonic", lambda: 60.0)  # 1 min after boot: Windows CI
     geprueft = []
     a = Arbeiter(geprueft.append, an=True)
     a.nachsehen(lambda: [1])
