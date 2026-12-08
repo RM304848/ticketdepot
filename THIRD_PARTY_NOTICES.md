@@ -29,6 +29,7 @@ The released binaries bundle the following components.
 | annotated-types, annotated-doc | MIT | https://github.com/annotated-types/annotated-types |
 | typing_extensions | PSF-2.0 | https://github.com/python/typing_extensions |
 | gefuehl 0.8.0 (`vendor/`; shell, styles, service worker) | by the author of Ticketdepot | `vendor/gefuehl-0.8.0-py3-none-any.whl` |
+| zugang 0.3.3 (`vendor/`; Pocket ID login on the home server) | by the author of Ticketdepot | `vendor/zugang-0.3.3-py3-none-any.whl` |
 | CPython | PSF License | https://www.python.org |
 | PyInstaller bootloader | GPL-2.0 with bootloader exception | https://github.com/pyinstaller/pyinstaller |
 
