@@ -33,7 +33,7 @@ WOCHENTAGE = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
 class TicketdepotGefuehl(Gefuehl):
     def manifest(self) -> dict:
-        """gefuehl's manifest, plus the Android share target (gefuehl 0.6.0 has no setting
+        """gefuehl's manifest, plus the Android share target (gefuehl 0.8.0 has no setting
         for it): PDFs shared to the installed app arrive as POST /teilen."""
         m = super().manifest()
         m["share_target"] = {
