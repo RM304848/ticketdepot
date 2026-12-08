@@ -120,7 +120,7 @@ Ticketdepot baut keine eigene Navigation daneben.
 | **Offen** | `/` | `heute` | Startansicht. Oben eine flache Zeile „Offen: 2 Anträge, 37,40 €“ statt drei Kacheln. Darunter die Karten, bei denen etwas zu tun ist: Frage, Wahl, Antrag bereit, Ankunft fehlt, bald fällige Frist. Heute unterwegs steht ganz oben. |
 | **Vorrat** | `/vorrat` | `karte` | Tickets für später, mit Routensuche „Hast du ein Ticket für …“. Nachweis-PDF, Nachweis-Bild, „Ticket genutzt“. |
 | **Beantragt** | `/beantragt` | `geld` | Anträge mit Ausgang: ausgezahlt oder abgelehnt. |
-| **Alle** | `/alle` | `liste` | Alle Fahrten. Suche (`/`-Taste), Filter Ergebnis/Verspätung/bald fällig, „Anstehend“ als Filter. Die Überschrift nennt den Filter. |
+| **Alle** | `/alle` | `liste` | Alle Fahrten. Suche, Filter Ergebnis/Verspätung/bald fällig, „Anstehend“ als Filter. Die Überschrift nennt den Filter. |
 
 Weitere Seiten liegen außerhalb der Leiste. Die Kopfleiste hat dort einen
 Zurück-Pfeil (`back=`), es sind echte Seiten.
@@ -129,7 +129,7 @@ Zurück-Pfeil (`back=`), es sind echte Seiten.
 |---|---|---|
 | Fahrt | `/fahrt/{id}` | Tippen auf eine Karte |
 | Antrag stellen | `/fahrt/{id}/antrag` | Hauptknopf der Karte „Entschädigung beantragen“ |
-| Tickets hinzufügen | `/import` | Knopf „Tickets hinzufügen“ (Symbol `plus`) in der Kopfzeile von Offen und Alle; Taste `n` |
+| Tickets hinzufügen | `/import` | Knopf „Tickets hinzufügen“ (Symbol `plus`) in der Kopfzeile von Offen und Alle |
 | Info & Quellen | `/info` | Kontomenü |
 
 „Tickets hinzufügen“ wird kein eigener Bereich, sondern ein Knopf in der Kopfzeile

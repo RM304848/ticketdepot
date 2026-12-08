@@ -100,6 +100,10 @@ def test_at_most_one_filled_button(client, seite):
     assert client.get(seite).text.count("gf-knopf--haupt") <= 1
 
 
+def test_alle_offers_adding_tickets_once_some_exist(client):
+    assert 'href="/import"' in client.get("/alle").text  # the header button, not only the empty state
+
+
 @pytest.mark.parametrize("seite", SEITEN)
 def test_every_field_has_a_label(client, seite):
     tags, _ = teile(client.get(seite).text)

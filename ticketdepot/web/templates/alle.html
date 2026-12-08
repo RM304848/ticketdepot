@@ -2,7 +2,12 @@
 {% import "gefuehl/komponenten.html" as k %}
 {% import "pruefung.html" as p %}
 
-{% block kopfzeile %}{% if not anzahl %}<h1 class="gf-titel">{{ title }}</h1>{% endif %}{% endblock %}
+{% block kopfzeile %}
+<div class="td-kopfzeile">
+  {%- if not anzahl %}<h1 class="gf-titel">{{ title }}</h1>{% endif %}
+  {%- if anzahl %}{{ k.knopf("Tickets hinzufügen", href="/import", variante="zweit") }}{% endif %}
+</div>
+{% endblock %}
 {% block inhalt %}
 {%- if not anzahl %}
 {{ k.leer("Noch keine Tickets", "Lies ein DB-Ticket-PDF ein, dann steht es hier.", "Tickets hinzufügen", "/import") }}
