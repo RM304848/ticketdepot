@@ -7,6 +7,8 @@ launcher, the tray icon and the macOS menu bar (menubar.py) already use.
   thread and returns once the server has stopped.
 - It starts fetching delays in the background (arbeiter.py), first for the journeys
   that ended since the last start.
+- Home server (hosted): no shared Api at all. `api` is None and the Nutzer register
+  (nutzer.py) opens each person's folder; every one of them gets the check at start.
 """
 
 from __future__ import annotations
@@ -21,12 +23,14 @@ import uvicorn
 from ..api import Api
 from ..store import data_dir
 from . import anmeldung, create_app
+from .arbeiter import Arbeiter
+from .nutzer import Nutzer
 from .sicherheit import StartRefused, check_listen, extra_hosts
 
 
 class Laufzeit:
-    def __init__(self, api: Api, port: int):
-        self.api = api
+    def __init__(self, api: Api | None, port: int):
+        """`api`: the one Api of the desktop app; None on the home server (hosted)."""
         self.token = secrets.token_urlsafe(24)
         self.on_quit = self.shutdown  # the launcher replaces this to also stop the tray icon
         # In a container the server must listen on 0.0.0.0 (TICKETDEPOT_HOST); Docker
@@ -35,12 +39,22 @@ class Laufzeit:
         self.zugang = _zugang(host) if anmeldung.hosted() else None
         if self.zugang is None:
             check_listen(host)
+            if api is None:
+                raise ValueError("Die Desktop-App braucht einen Api.")
+            self.api, self.nutzer = api, None
+        else:
+            if api is not None:
+                raise ValueError("Gehostet gibt es keinen gemeinsamen Api, nur das Nutzer-Register.")
+            self.api, self.nutzer = None, Nutzer(data_dir(), verspaetungen=True)
+            self.nutzer.vorhandene_oeffnen()
         self.extra_hosts = extra_hosts()
         self._socket = _bind(host, port)
         self.port = self._socket.getsockname()[1]
-        app = create_app(api, token=self.token, port=self.port, hosts=self.extra_hosts,
-                         quit_soon=self.quit_soon, zugang=self.zugang, verspaetungen=True)
-        self.arbeiter = app.state.arbeiter
+        app = create_app(self.api, token=self.token, port=self.port, hosts=self.extra_hosts,
+                         quit_soon=self.quit_soon, zugang=self.zugang, verspaetungen=True,
+                         nutzer=self.nutzer)
+        if self.nutzer is None:
+            self.arbeiter = app.state.arbeiter
         # Fixed loop and protocol: no optional speed-ups picked at runtime, which keeps the
         # packaged app predictable. No log config: the packaged Windows app has no console.
         config = uvicorn.Config(app, loop="asyncio", http="h11", ws="none", lifespan="off",
@@ -56,11 +70,17 @@ class Laufzeit:
 
     def serve_forever(self) -> None:
         self._started.set()
-        self.arbeiter.anstossen(self.api.due_checks())  # delays of journeys over since the last start
+        for api, arbeiter in self._eintraege():
+            arbeiter.anstossen(api.due_checks())  # delays of journeys over since the last start
         try:
             self._server.run(sockets=[self._socket])
         finally:
             self._stopped.set()
+
+    def _eintraege(self) -> list[tuple[Api, Arbeiter]]:
+        if self.nutzer is None:
+            return [(self.api, self.arbeiter)]
+        return [(e.api, e.arbeiter) for e in self.nutzer.alle()]
 
     def shutdown(self) -> None:
         self._server.should_exit = True

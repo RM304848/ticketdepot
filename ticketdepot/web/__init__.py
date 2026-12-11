@@ -4,32 +4,50 @@
 Checks on every request: web/sicherheit.py. Login on the home server: web/anmeldung.py.
 Downloads: web/downloads.py. The share sheet upload: web/teilen.py. Delays fetched in the
 background: web/arbeiter.py. Starting and stopping: web/laufzeit.py.
+
+Every route gets its Api and Arbeiter from `eintrag_fuer(request)` (below), never from
+a closure: on the home server that is the signed-in person's own entry (web/nutzer.py).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .. import __version__
 from ..api import Api
 from . import aktionen, anmeldung, downloads, seiten, shell, sicherheit, teilen
 from .arbeiter import Arbeiter
+from .nutzer import Eintrag, Nutzer
 
 
-def create_app(api: Api, *, token: str, port: int, hosts: tuple[str, ...] = (),
+def create_app(api: Api | None, *, token: str, port: int, hosts: tuple[str, ...] = (),
                quit_soon: Callable[[], None] = lambda: None, zugang=None,
-               verspaetungen: bool = False) -> FastAPI:
-    """`zugang`: a Zugang for the home server (hosted), or None for the desktop app.
-    `verspaetungen`: fetch delays in the background (off in tests: no network)."""
+               verspaetungen: bool = False, nutzer: Nutzer | None = None) -> FastAPI:
+    """Desktop app (`zugang` None): `api` is the one Api for everyone; `verspaetungen`
+    fetches delays in the background (off in tests: no network).
+    Home server (`zugang` a Zugang): `nutzer` is the register with one Api and Arbeiter
+    per signed-in person, and `api` must be None. The register carries its own
+    `verspaetungen` setting."""
     hosted = zugang is not None
+    if hosted and (nutzer is None or api is not None):
+        raise ValueError("Gehostet: nutzer (das Register) und kein api.")
+    if not hosted and (api is None or nutzer is not None):
+        raise ValueError("Lokal: api und kein nutzer.")
     app = FastAPI(title="Ticketdepot", docs_url=None, redoc_url=None, openapi_url=None)
     if hosted:
         anmeldung.install(app, zugang)
     sicherheit.install(app, token=token, port=port, hosts=hosts)  # added last: runs first
-    app.state.arbeiter = arbeiter = Arbeiter(api.check, an=verspaetungen)
+
+    if hosted:
+        app.state.nutzer = nutzer
+        eintrag_fuer = _eintrag_fuer(nutzer=nutzer, fest=None)
+    else:
+        app.state.arbeiter = arbeiter = Arbeiter(api.check, an=verspaetungen)
+        eintrag_fuer = _eintrag_fuer(nutzer=None, fest=Eintrag(api=api, arbeiter=arbeiter))
 
     @app.get("/healthz")
     def healthz():
@@ -37,10 +55,10 @@ def create_app(api: Api, *, token: str, port: int, hosts: tuple[str, ...] = (),
 
     @app.get("/api/ping")  # a second launch asks this to find the running app (__main__.py)
     def ping():
-        return api.ping()
+        # No data here: the home server has no shared Api to ask.
+        return api.ping() if api is not None else {"app": "ticketdepot", "version": __version__}
 
     g = shell.gefuehl(hosted=hosted, token=token)
-    g.env.globals["pruefung"] = arbeiter.status
 
     @app.get("/manifest.json")  # the Launchpad on the home server reads this address
     def manifest_json():
@@ -48,8 +66,23 @@ def create_app(api: Api, *, token: str, port: int, hosts: tuple[str, ...] = (),
 
     shell.install(app, g)
     app.mount("/icons", StaticFiles(directory=shell.STATISCH / "icons"), name="icons")
-    app.include_router(seiten.router(api, g, arbeiter))
-    app.include_router(aktionen.router(api, g, arbeiter, quit_soon=quit_soon))
-    app.include_router(downloads.router(api))
-    app.include_router(teilen.router(api, arbeiter))
+    app.include_router(seiten.router(eintrag_fuer, g))
+    app.include_router(aktionen.router(eintrag_fuer, g, quit_soon=quit_soon))
+    app.include_router(downloads.router(eintrag_fuer))
+    app.include_router(teilen.router(eintrag_fuer))
     return app
+
+
+def _eintrag_fuer(*, nutzer: Nutzer | None, fest: Eintrag | None) -> Callable[[Request], Eintrag]:
+    """The one way a route gets its Api and Arbeiter. Home server: the signed-in person's
+    entry, and a request without a user id (anmeldung.py sets it after the check) gets
+    401, never a shared one. Desktop app: the one entry."""
+    def eintrag_fuer(request: Request) -> Eintrag:
+        if nutzer is None:
+            return fest
+        user_id = getattr(request.state, "user_id", None)
+        if not user_id:
+            raise HTTPException(401)
+        return nutzer.fuer(user_id)
+
+    return eintrag_fuer

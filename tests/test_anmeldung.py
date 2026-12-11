@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from ticketdepot.api import Api  # noqa: E402
 from ticketdepot.web import create_app  # noqa: E402
+from ticketdepot.web.nutzer import Nutzer  # noqa: E402
 from ticketdepot.web.anmeldung import zugang  # noqa: E402
 from ticketdepot.web.laufzeit import Laufzeit  # noqa: E402
 from ticketdepot.web.sicherheit import StartRefused  # noqa: E402
@@ -34,7 +35,8 @@ def hosted(tmp_path, monkeypatch):
     monkeypatch.setenv("TICKETDEPOT_DATA", str(tmp_path / "data"))
     z = zugang(tmp_path, ENV)
     quits = []
-    app = create_app(Api(), token=TOKEN, port=8790, hosts=(HOST,), quit_soon=lambda: quits.append(1), zugang=z)
+    app = create_app(None, token=TOKEN, port=8790, hosts=(HOST,), quit_soon=lambda: quits.append(1), zugang=z,
+                     nutzer=Nutzer(tmp_path / "basis"))
     with TestClient(app, base_url=f"https://{HOST}") as client:
         yield client, z, quits
 
@@ -148,14 +150,14 @@ def test_missing_login_settings_stop_the_start(tmp_path, monkeypatch):
     for key in ("ISSUER", "CLIENT_ID", "CLIENT_SECRET"):
         monkeypatch.delenv(f"TICKETDEPOT_OIDC_{key}", raising=False)
     with pytest.raises(StartRefused, match="TICKETDEPOT_OIDC_"):
-        Laufzeit(Api(), 0)
+        Laufzeit(None, 0)
 
 
 def test_with_the_settings_the_server_has_a_login(tmp_path, monkeypatch):
     monkeypatch.setenv("TICKETDEPOT_DATA", str(tmp_path / "data"))
     for key, value in ENV.items():
         monkeypatch.setenv(key, value)
-    srv = Laufzeit(Api(), 0)
+    srv = Laufzeit(None, 0)
     try:
         assert srv.zugang is not None and srv.zugang.mode == "pocket-id"
         assert (tmp_path / "data" / "zugang.sqlite").exists()

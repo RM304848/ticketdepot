@@ -58,7 +58,7 @@ def install(app: FastAPI, z) -> None:
         if is_public(request.url.path):
             return await call_next(request)
         try:
-            z.require(request)
+            identity = z.require(request)
         except HTTPException as e:
             if e.status_code != 303:
                 raise
@@ -71,6 +71,8 @@ def install(app: FastAPI, z) -> None:
             if request.method != "GET":
                 return PlainTextResponse("Nicht angemeldet.", 401)
             return RedirectResponse(login, status_code=303)
+        # Only after the check passed: web/__init__.py picks the person's data by this id.
+        request.state.user_id = identity.user_id
         return await call_next(request)
 
     z.install(app)

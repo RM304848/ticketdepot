@@ -25,7 +25,7 @@ from starlette.datastructures import UploadFile
 from .. import api as api_module
 from .. import rules
 from ..api import Api
-from .arbeiter import Arbeiter
+from .nutzer import Eintrag
 from .seiten import _fahrt, beantragt_daten, fahrt_kontext
 from .shell import TicketdepotGefuehl
 
@@ -35,29 +35,31 @@ LISTEN = ("/", "/vorrat", "/beantragt")
 ANGABEN = ("controlled", "claim_status", "claim_date", "claim_amount", "notes", "manual_arrival", "ridden")
 
 
-def router(api: Api, g: TicketdepotGefuehl, arbeiter: Arbeiter, *, quit_soon: Callable[[], None]) -> APIRouter:
+def router(eintrag_fuer: Callable[[Request], Eintrag], g: TicketdepotGefuehl, *,
+           quit_soon: Callable[[], None]) -> APIRouter:
     r = APIRouter()
 
-    def antwort(request: Request, journey_id: int, aendern: Callable[[], object]) -> Response:
-        _fahrt(api, journey_id)  # 404 before anything is changed
+    def antwort(request: Request, e: Eintrag, journey_id: int, aendern: Callable[[], object]) -> Response:
+        _fahrt(e.api, journey_id)  # 404 before anything is changed
         fehler = None
         try:
             aendern()
-        except ValueError as e:  # e.g. a picture MuPDF cannot read
-            fehler = str(e)
+        except ValueError as err:  # e.g. a picture MuPDF cannot read
+            fehler = str(err)
         htmx = bool(request.headers.get("hx-request"))
         liste = _liste(request.headers.get("hx-current-url" if htmx else "referer"))
         if not htmx:
             if fehler:
-                j = api.journey(journey_id)
+                j = e.api.journey(journey_id)
                 return g.page(request, "fahrt.html", title=f"{j['origin']} nach {j['destination']}",
-                              active="alle", back="/alle", status_code=422, **fahrt_kontext(j, fehler))
+                              active="alle", back="/alle", status_code=422, pruefung=e.arbeiter.status,
+                              **fahrt_kontext(j, fehler))
             return RedirectResponse(liste or f"/fahrt/{journey_id}", status_code=303)
         seite = urlsplit(liste).path if liste else None
-        zahlen = {"/": {"summe": api.overview()["summary"]}, "/beantragt": beantragt_daten(api)}.get(seite, {})
+        zahlen = {"/": {"summe": e.api.overview()["summary"]}, "/beantragt": beantragt_daten(e.api)}.get(seite, {})
         return g.templates.TemplateResponse(request, "fahrt_antwort.html", {
-            **fahrt_kontext(api.journey(journey_id), fehler), "liste": bool(liste), "seite": seite,
-            "s": arbeiter.status(), **zahlen})
+            **fahrt_kontext(e.api.journey(journey_id), fehler), "liste": bool(liste), "seite": seite,
+            "s": e.arbeiter.status(), **zahlen})
 
     async def formular(request: Request) -> dict:
         return {k: v for k, v in (await request.form()).items() if k != "_token"}
@@ -70,39 +72,45 @@ def router(api: Api, g: TicketdepotGefuehl, arbeiter: Arbeiter, *, quit_soon: Ca
 
     @r.post("/fahrt/{journey_id:int}/antwort")
     async def gefahren(request: Request, journey_id: int):
+        e = eintrag_fuer(request)
         ridden = wert(await formular(request), "ridden", ("ja", "nein"))
-        return await run_in_threadpool(antwort, request, journey_id,
-                                       lambda: api.update(journey_id, {"ridden": ridden}))
+        return await run_in_threadpool(antwort, request, e, journey_id,
+                                       lambda: e.api.update(journey_id, {"ridden": ridden}))
 
     @r.post("/fahrt/{journey_id:int}/wahl")
     async def wahl(request: Request, journey_id: int):
+        e = eintrag_fuer(request)
         choice = wert(await formular(request), "choice", ("erstattung", "vorrat"))
-        return await run_in_threadpool(antwort, request, journey_id,
-                                       lambda: api.update(journey_id, {"choice": choice}))
+        return await run_in_threadpool(antwort, request, e, journey_id,
+                                       lambda: e.api.update(journey_id, {"choice": choice}))
 
     @r.post("/fahrt/{journey_id:int}/meldung")
     async def meldung(request: Request, journey_id: int):
+        e = eintrag_fuer(request)
         was = wert(await formular(request), "was", ("anschluss", "ausfall", "zugbindung", ""))
-        return await run_in_threadpool(antwort, request, journey_id, lambda: api.report(journey_id, was))
+        return await run_in_threadpool(antwort, request, e, journey_id, lambda: e.api.report(journey_id, was))
 
-    def ohne_felder(pfad: str, methode: Callable[[int], object]) -> None:
+    def ohne_felder(pfad: str, methode: Callable[[Api, int], object]) -> None:
         @r.post(f"/fahrt/{{journey_id:int}}/{pfad}", name=pfad)
         def route(request: Request, journey_id: int):
-            return antwort(request, journey_id, lambda: methode(journey_id))
+            e = eintrag_fuer(request)
+            return antwort(request, e, journey_id, lambda: methode(e.api, journey_id))
 
-    ohne_felder("vorrat", api.to_vorrat)
-    ohne_felder("antwort-zuruecksetzen", api.reset_answer)
-    ohne_felder("genutzt", api.mark_used)
-    ohne_felder("beantragt", api.mark_claimed)
-    ohne_felder("nachweis/entfernen", api.remove_evidence)
+    ohne_felder("vorrat", Api.to_vorrat)
+    ohne_felder("antwort-zuruecksetzen", Api.reset_answer)
+    ohne_felder("genutzt", Api.mark_used)
+    ohne_felder("beantragt", Api.mark_claimed)
+    ohne_felder("nachweis/entfernen", Api.remove_evidence)
 
     @r.post("/fahrt/{journey_id:int}/angaben")
     async def angaben(request: Request, journey_id: int):
-        fields = _angaben(await formular(request), _fahrt(api, journey_id))
-        return await run_in_threadpool(antwort, request, journey_id, lambda: api.update(journey_id, fields))
+        e = eintrag_fuer(request)
+        fields = _angaben(await formular(request), _fahrt(e.api, journey_id))
+        return await run_in_threadpool(antwort, request, e, journey_id, lambda: e.api.update(journey_id, fields))
 
     @r.post("/fahrt/{journey_id:int}/nachweis")
     async def nachweis(request: Request, journey_id: int):
+        e = eintrag_fuer(request)
         bild = (await request.form()).get("bild")
         if not isinstance(bild, UploadFile):
             raise HTTPException(400, "bild fehlt")
@@ -111,41 +119,45 @@ def router(api: Api, g: TicketdepotGefuehl, arbeiter: Arbeiter, *, quit_soon: Ca
         def speichern():
             if not data:
                 raise ValueError("Kein Bild gewählt.")
-            api.add_evidence(journey_id, base64.b64encode(data).decode())
+            e.api.add_evidence(journey_id, base64.b64encode(data).decode())
 
-        return await run_in_threadpool(antwort, request, journey_id, speichern)
+        return await run_in_threadpool(antwort, request, e, journey_id, speichern)
 
     @r.post("/fahrt/{journey_id:int}/pruefen")
     def pruefen(request: Request, journey_id: int):
-        return antwort(request, journey_id, lambda: arbeiter.anstossen([journey_id]))
+        e = eintrag_fuer(request)
+        return antwort(request, e, journey_id, lambda: e.arbeiter.anstossen([journey_id]))
 
     @r.post("/pruefen")
     def alle_pruefen(request: Request):
         """"Alle prüfen": every journey whose delays are not final yet."""
-        arbeiter.anstossen(api.due_checks())
+        e = eintrag_fuer(request)
+        e.arbeiter.anstossen(e.api.due_checks())
         return RedirectResponse(_liste(request.headers.get("referer")) or "/alle", status_code=303)
 
     @r.post("/import")
     async def importieren(request: Request):
+        e = eintrag_fuer(request)
         ergebnisse = []
         for teil in (await request.form()).getlist("pdf"):
             if isinstance(teil, UploadFile) and teil.filename:
                 data = await teil.read()
-                ergebnisse.append(await run_in_threadpool(api.import_bytes, teil.filename, data))
+                ergebnisse.append(await run_in_threadpool(e.api.import_bytes, teil.filename, data))
         if not ergebnisse:
             ergebnisse = [{"ok": False, "message": "Keine Datei gewählt."}]
-        return _nach_import(request, ergebnisse)
+        return _nach_import(request, e, ergebnisse)
 
-    def _nach_import(request: Request, ergebnisse: list[dict]) -> Response:
-        if any(e["ok"] for e in ergebnisse):
-            arbeiter.anstossen(api.due_checks())
+    def _nach_import(request: Request, e: Eintrag, ergebnisse: list[dict]) -> Response:
+        if any(x["ok"] for x in ergebnisse):
+            e.arbeiter.anstossen(e.api.due_checks())
         return g.page(request, "import.html", title="Tickets hinzufügen", active="offen", back="/",
-                      ergebnisse=ergebnisse, status_code=200 if all(e["ok"] for e in ergebnisse) else 422)
+                      ergebnisse=ergebnisse, status_code=200 if all(x["ok"] for x in ergebnisse) else 422)
 
     if not g.hosted:  # the computer the app runs on: its Downloads folder, and quitting it
         @r.post("/import/downloads")
         def aus_downloads(request: Request):
-            return _nach_import(request, [api.import_downloads()])
+            e = eintrag_fuer(request)
+            return _nach_import(request, e, [e.api.import_downloads()])
 
         @r.post("/beenden")
         def beenden(request: Request):
@@ -154,9 +166,10 @@ def router(api: Api, g: TicketdepotGefuehl, arbeiter: Arbeiter, *, quit_soon: Ca
 
     @r.post("/ticket/{order_number}/loeschen")
     def loeschen(request: Request, order_number: str):
-        if not any(j["order_number"] == order_number for j in api.overview()["journeys"]):
+        e = eintrag_fuer(request)
+        if not any(j["order_number"] == order_number for j in e.api.overview()["journeys"]):
             raise HTTPException(404)
-        api.delete_ticket(order_number)
+        e.api.delete_ticket(order_number)
         if request.headers.get("hx-request"):
             return Response(headers={"HX-Redirect": "/alle"})
         return RedirectResponse("/alle", status_code=303)

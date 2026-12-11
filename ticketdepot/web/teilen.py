@@ -8,6 +8,7 @@ of the new journeys are fetched right after (arbeiter.py).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from urllib.parse import quote
 
 from fastapi import APIRouter, Request
@@ -15,13 +16,12 @@ from fastapi.responses import PlainTextResponse, RedirectResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
-from ..api import Api
-from .arbeiter import Arbeiter
+from .nutzer import Eintrag
 
 SHARE_LIMIT = 40 * 1024 * 1024  # a few ticket PDFs at once; refuse anything bigger unread
 
 
-def router(api: Api, arbeiter: Arbeiter) -> APIRouter:
+def router(eintrag_fuer: Callable[[Request], Eintrag]) -> APIRouter:
     r = APIRouter()
 
     @r.post("/teilen")
@@ -30,6 +30,7 @@ def router(api: Api, arbeiter: Arbeiter) -> APIRouter:
             return PlainTextResponse("Request Entity Too Large", 413)
         if not request.headers.get("content-type", "").startswith("multipart/form-data"):
             return PlainTextResponse("Unsupported Media Type", 415)
+        e = eintrag_fuer(request)
         form = await request.form()
         messages = []
         for part in form.getlist("pdf"):
@@ -37,12 +38,12 @@ def router(api: Api, arbeiter: Arbeiter) -> APIRouter:
                 continue
             data = await part.read()
             name = part.filename or "ticket.pdf"
-            result = await run_in_threadpool(api.import_bytes, name, data)
+            result = await run_in_threadpool(e.api.import_bytes, name, data)
             messages.append(result["message"])
         if not messages:
             messages = ["Keine PDF erhalten: Das Formularfeld muss „pdf“ heißen."]
         else:
-            arbeiter.anstossen(api.due_checks())
+            e.arbeiter.anstossen(e.api.due_checks())
         text = "\n".join(messages)
         if "text/html" in request.headers.get("accept", ""):
             return RedirectResponse(f"/?geteilt={quote(text)}", status_code=303)

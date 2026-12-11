@@ -31,6 +31,10 @@ def main() -> None:
         os.environ["TICKETDEPOT_DATA"] = str(Path(args.data).resolve())
 
     from .store import data_dir
+    from .web.anmeldung import hosted
+
+    if args.import_dir and hosted():  # the home server has no shared folder to import into
+        raise SystemExit("--import gibt es im gehosteten Modus nicht: Tickets werden auf der Seite hochgeladen.")
 
     port_file = data_dir() / "port"
     for port in dict.fromkeys((args.port, _read_port(port_file))):
@@ -48,14 +52,12 @@ def main() -> None:
     from .web.laufzeit import Laufzeit
     from .web.sicherheit import StartRefused, check_listen
 
-    from .web.anmeldung import hosted
-
     try:
         if not hosted():  # hosted: Laufzeit checks the login settings instead
             check_listen(os.environ.get("TICKETDEPOT_HOST", "127.0.0.1"))
     except StartRefused as e:
         raise SystemExit(str(e)) from e
-    api = Api()
+    api = None if hosted() else Api()  # hosted: no Api on the shared folder, only the register
     if args.import_dir:
         print(api.import_folder(args.import_dir)["message"])
     try:

@@ -17,9 +17,11 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 
+from collections.abc import Callable
+
 from .. import api as api_module
 from ..api import Api
-from .arbeiter import Arbeiter
+from .nutzer import Eintrag
 from .shell import TicketdepotGefuehl
 
 FILTER = ("q", "ergebnis", "band", "frist", "anstehend")
@@ -27,13 +29,14 @@ FILTER = ("q", "ergebnis", "band", "frist", "anstehend")
 OFFEN = ("ask", "needs_arrival", "choose", "claim", "waiting")
 
 
-def router(api: Api, g: TicketdepotGefuehl, arbeiter: Arbeiter) -> APIRouter:
+def router(eintrag_fuer: Callable[[Request], Eintrag], g: TicketdepotGefuehl) -> APIRouter:
     r = APIRouter()
 
     @r.get("/")
     def offen(request: Request):
-        arbeiter.nachsehen(api.due_checks)
-        data = api.overview()
+        e = eintrag_fuer(request)
+        e.arbeiter.nachsehen(e.api.due_checks)
+        data = e.api.overview()
         heute = _heute()
         unterwegs = [j for j in data["journeys"] if j["departure"][:10] == heute]
         rest = [j for j in data["journeys"] if j not in unterwegs
@@ -43,15 +46,18 @@ def router(api: Api, g: TicketdepotGefuehl, arbeiter: Arbeiter) -> APIRouter:
         # the one filled button of the page: on the first card with a main action
         haupt = next((j["id"] for j in fahrten if j["verdict"]["state"] in ("claim", "reuse")), None)
         return g.page(request, "offen.html", title="Offen", active="offen", fahrten=fahrten, haupt=haupt,
-                      anzahl=len(data["journeys"]), summe=data["summary"], heute=heute, geteilt=geteilt)
+                      anzahl=len(data["journeys"]), summe=data["summary"], heute=heute, geteilt=geteilt,
+                      pruefung=e.arbeiter.status)
 
     @r.get("/import")
     def tickets_hinzufuegen(request: Request):
+        eintrag_fuer(request)
         return g.page(request, "import.html", title="Tickets hinzufügen", active="offen", back="/",
                       ergebnisse=[])
 
     @r.get("/info")
     def info(request: Request):
+        eintrag_fuer(request)
         return g.page(request, "info.html", title="Info und Quellen", active=None, back="/")
 
     if not g.hosted:
@@ -63,14 +69,15 @@ def router(api: Api, g: TicketdepotGefuehl, arbeiter: Arbeiter) -> APIRouter:
     def pruefstatus(request: Request, runde: int = 0):
         """The status line, asked every 3 s while delays are fetched; when a round has
         finished since the page loaded, the page reloads to show the new delays."""
-        status = arbeiter.status()
+        status = eintrag_fuer(request).arbeiter.status()
         if not status["laeuft"] and status["runde"] > runde:
             return Response(headers={"HX-Refresh": "true"})
         return g.templates.TemplateResponse(request, "pruefung_teil.html", {"s": status})
 
     @r.get("/alle")
     def alle(request: Request):
-        data = api.overview()
+        e = eintrag_fuer(request)
+        data = e.api.overview()
         cfg = data["config"]
         wahl = _wahl(request, cfg)
         fahrten = [j for j in data["journeys"] if _passt(j, wahl)]
@@ -79,11 +86,13 @@ def router(api: Api, g: TicketdepotGefuehl, arbeiter: Arbeiter) -> APIRouter:
                        aktive=sum(1 for k in FILTER if k != "q" and wahl[k]))
         if request.headers.get("hx-target") == "liste":  # a filter link: only the list
             return g.templates.TemplateResponse(request, "alle_teil.html", {**kontext, "filter_offen": True})
-        return g.page(request, "alle.html", active="alle", filter_offen=False, **kontext)
+        return g.page(request, "alle.html", active="alle", filter_offen=False, pruefung=e.arbeiter.status,
+                      **kontext)
 
     @r.get("/vorrat")
     def vorrat(request: Request):
-        alle = sorted((j for j in api.overview()["journeys"] if j["verdict"]["state"] == "reuse"),
+        e = eintrag_fuer(request)
+        alle = sorted((j for j in e.api.overview()["journeys"] if j["verdict"]["state"] == "reuse"),
                       key=lambda j: j["verdict"]["reuse_until"])
         von, nach = (request.query_params.get(k, "").strip() for k in ("von", "nach"))
         fahrten = [j for j in alle if _fold(j["origin"]).startswith(_fold(von))
@@ -95,27 +104,31 @@ def router(api: Api, g: TicketdepotGefuehl, arbeiter: Arbeiter) -> APIRouter:
 
     @r.get("/beantragt")
     def beantragt(request: Request):
-        return g.page(request, "beantragt.html", title="Beantragt", active="beantragt", **beantragt_daten(api))
+        e = eintrag_fuer(request)
+        return g.page(request, "beantragt.html", title="Beantragt", active="beantragt", **beantragt_daten(e.api))
 
     @r.get("/fahrt/{journey_id:int}")
     def fahrt(request: Request, journey_id: int):
-        j = _fahrt(api, journey_id)
+        e = eintrag_fuer(request)
+        j = _fahrt(e.api, journey_id)
         return g.page(request, "fahrt.html", title=f"{j['origin']} nach {j['destination']}",
-                      active="alle", back="/alle", **fahrt_kontext(j))
+                      active="alle", back="/alle", pruefung=e.arbeiter.status, **fahrt_kontext(j))
 
     @r.get("/fahrt/{journey_id:int}/antrag")
     def antrag(request: Request, journey_id: int):
-        j = _fahrt(api, journey_id)
+        e = eintrag_fuer(request)
+        j = _fahrt(e.api, journey_id)
         if not j["verdict"]["claim_kind"]:  # nothing to claim (any more): the journey itself
             return RedirectResponse(f"/fahrt/{journey_id}", status_code=303)
-        info = api.claim_info(journey_id)
+        info = e.api.claim_info(journey_id)
         art = "Entschädigung" if info["kind"] == "entschaedigung" else "Erstattung"
         return g.page(request, "antrag.html", title=f"{art} beantragen", active="alle",
                       back=f"/fahrt/{journey_id}", j=j, info=info)
 
     @r.get("/ticket/{order_number}/loeschen")
     def loeschen(request: Request, order_number: str):
-        fahrten = [j for j in api.overview()["journeys"] if j["order_number"] == order_number]
+        e = eintrag_fuer(request)
+        fahrten = [j for j in e.api.overview()["journeys"] if j["order_number"] == order_number]
         if not fahrten:
             raise HTTPException(404)
         zurueck = f"/fahrt/{fahrten[0]['id']}"
