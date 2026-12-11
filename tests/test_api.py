@@ -278,3 +278,29 @@ def test_migration_1_to_2_keeps_newer_answers(tmp_path):
     con = sqlite3.connect(db)
     assert con.execute("SELECT ridden, choice, reported, evidence_added FROM journeys").fetchone() == ("ja", "", "", None)
     assert con.execute("PRAGMA user_version").fetchone()[0] == 3
+
+
+def test_two_data_folders_stay_apart(tmp_path, monkeypatch):
+    monkeypatch.setenv("TICKETDEPOT_DATA", str(tmp_path / "global"))  # the shared folder must stay untouched
+    monkeypatch.setattr(api_module, "_now", lambda: NOW)
+    a_dir, b_dir = tmp_path / "a", tmp_path / "b"
+    a, b = api_module.Api(daten=a_dir), api_module.Api(daten=b_dir)
+    assert a.daten == a_dir
+    assert a.import_bytes(ICE_619.name, ICE_619.read_bytes())["ok"]
+    assert b.import_bytes(ICE_2466.name, ICE_2466.read_bytes())["ok"]
+    assert {j["order_number"] for j in a.overview()["journeys"]} == {"900000000808"}
+    assert {j["order_number"] for j in b.overview()["journeys"]} == {"900000000909"}
+    assert (a_dir / "ticketdepot.sqlite").exists() and (a_dir / "pdfs" / "900000000808.pdf").exists()
+    assert not (a_dir / "pdfs" / "900000000909.pdf").exists() and (b_dir / "pdfs" / "900000000909.pdf").exists()
+    assert not (tmp_path / "global").exists()
+
+    jid = a.overview()["journeys"][0]["id"]
+    a.update(jid, {"ridden": "nein", "choice": "vorrat"})
+    a.add_evidence(jid, _png(40, 80))
+    assert (a_dir / "evidence" / f"{jid}.jpg").exists()
+    assert list((b_dir / "evidence").iterdir()) == []
+
+    # a moved PDF is found in the store's own folder, not in the shared one
+    with sqlite3.connect(a_dir / "ticketdepot.sqlite") as con:
+        con.execute("UPDATE tickets SET pdf_path = ?", (str(tmp_path / "old" / "pdfs" / "900000000808.pdf"),))
+    assert Path(a._store.journeys()[0]["pdf_path"]) == a_dir / "pdfs" / "900000000808.pdf"

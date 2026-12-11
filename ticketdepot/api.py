@@ -29,12 +29,15 @@ def _now() -> datetime:
 
 
 class Api:
-    def __init__(self, store: Store | None = None):
-        self._store = store or Store()
+    def __init__(self, store: Store | None = None, daten: Path | None = None):
+        """`daten`: the data folder (ticketdepot.sqlite, pdfs/, evidence/). None: the shared data_dir()."""
+        self.daten = daten or data_dir()
+        self.daten.mkdir(parents=True, exist_ok=True)
+        self._store = store or (Store(self.daten / "ticketdepot.sqlite") if daten else Store())
         self._lock = threading.Lock()
-        self._pdf_dir = data_dir() / "pdfs"
+        self._pdf_dir = self.daten / "pdfs"
         self._pdf_dir.mkdir(exist_ok=True)
-        self._evidence_dir = data_dir() / "evidence"
+        self._evidence_dir = self.daten / "evidence"
         self._evidence_dir.mkdir(exist_ok=True)
 
     # --- reading -------------------------------------------------------------

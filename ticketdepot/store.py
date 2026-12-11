@@ -78,7 +78,7 @@ class Store:
     def __init__(self, path: Path | None = None):
         self.path = path or data_dir() / "ticketdepot.sqlite"
         legacy = self.path.with_name("bahntickets.sqlite")
-        if not self.path.exists() and legacy.exists():
+        if path is None and not self.path.exists() and legacy.exists():  # only the standard data folder
             legacy.rename(self.path)
         self._db = sqlite3.connect(self.path, check_same_thread=False)
         self._db.row_factory = sqlite3.Row
@@ -175,14 +175,13 @@ class Store:
         with self._db:
             self._db.execute("DELETE FROM tickets WHERE order_number = ?", (order_number,))
 
-    @staticmethod
-    def _row(r: sqlite3.Row) -> dict:
+    def _row(self, r: sqlite3.Row) -> dict:
         d = dict(r)
         d["ticket"] = Ticket.from_dict(json.loads(d.pop("ticket_data")))
         d["journey"] = Journey.from_dict(json.loads(d.pop("data")))
         d["delays"] = [LegDelay.from_dict(x) for x in json.loads(d["delays"])] if d["delays"] else None
         if d["pdf_path"] and not Path(d["pdf_path"]).exists():
             # stored absolute; the data folder may have moved (renamed app, copied data)
-            moved = data_dir() / "pdfs" / Path(d["pdf_path"]).name
+            moved = self.path.parent / "pdfs" / Path(d["pdf_path"]).name
             d["pdf_path"] = str(moved) if moved.exists() else d["pdf_path"]
         return d
