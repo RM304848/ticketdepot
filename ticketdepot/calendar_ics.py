@@ -8,6 +8,7 @@ the title. Apple and Outlook additionally get an alarm at 09:00 that day.
 
 from __future__ import annotations
 
+import hashlib
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlencode
 
@@ -16,8 +17,11 @@ from . import proof_pdf
 PRODID = "-//Ticketdepot//Fristen//DE"
 
 
-def event(view: dict) -> dict | None:
-    """The reminder for one journey, or None if nothing is due."""
+def event(view: dict, *, abo: bool = False) -> dict | None:
+    """The reminder for one journey, or None if nothing is due.
+
+    `abo` (the calendar subscription, web/kalenderabo.py): no order number and no proof
+    file name anywhere, and a UID that is a hash instead of the order number."""
     v = view["verdict"]
     if not v.get("due") or not v.get("action_date") or v["state"] not in ("claim", "reuse", "ask", "choose", "needs_arrival"):
         return None
@@ -28,21 +32,27 @@ def event(view: dict) -> dict | None:
         f"Strecke: {route}",
         f"Zug: {trains}",
         f"Reisedatum: {_de(view['departure'])}",
-        f"Auftragsnummer: {view['order_number']}",
     ]
+    if not abo:
+        lines.append(f"Auftragsnummer: {view['order_number']}")
     if v["due_kind"] == "vorrat":
         kind = "vorrat"
         title = f"DB-Ticket nutzen – gültig bis {due}: {route} ({trains})"
         lines.append(f"Gültig bis: {due}")
-        if v.get("reuse_until"):
+        if v.get("reuse_until") and not abo:
             lines.append(f"Nachweis-PDF: {proof_pdf.filename(view)}")
     else:
         kind = "claim"
         what = {"entschaedigung": "Entschädigung", "erstattung": "Erstattung"}.get(v.get("claim_kind"), "DB-Anspruch")
         title = f"{what} beantragen – Frist {due} ({trains})"
         lines.append(f"Frist: {due} (DB akzeptiert bis {_de(v['claim_limit'])})")
+    if abo:
+        digest = hashlib.sha256(f"{view['order_number']}|{view['idx']}|{kind}".encode("utf-8")).hexdigest()[:32]
+        uid = f"{digest}@ticketdepot.local"
+    else:
+        uid = f"{view['order_number']}-{view['idx']}-{kind}@ticketdepot.local"
     return {
-        "uid": f"{view['order_number']}-{view['idx']}-{kind}@ticketdepot.local",
+        "uid": uid,
         "kind": kind,
         "date": date.fromisoformat(v["action_date"]),
         "title": title,

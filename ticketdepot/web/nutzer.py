@@ -42,6 +42,15 @@ class Nutzer:
                 self._eintraege[user_id] = eintrag
             return eintrag
 
+    def ordner_bestehend(self, user_id: str) -> Path | None:
+        """The folder of a person who has one already. Creates nothing: None for an id that is
+        no folder name, for a folder that does not exist, and for one outside basis/nutzer."""
+        try:
+            ordner = self._ordner(user_id)
+        except ValueError:
+            return None
+        return ordner if ordner.is_dir() else None
+
     def alle(self) -> list[Eintrag]:
         """Every entry opened so far."""
         with self._lock:

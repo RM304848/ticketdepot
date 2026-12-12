@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .. import __version__
 from ..api import Api
-from . import aktionen, anmeldung, downloads, seiten, shell, sicherheit, teilen
+from . import aktionen, anmeldung, downloads, kalenderabo, seiten, shell, sicherheit, teilen
 from .arbeiter import Arbeiter
 from .nutzer import Eintrag, Nutzer
 
@@ -70,6 +70,8 @@ def create_app(api: Api | None, *, token: str, port: int, hosts: tuple[str, ...]
     app.include_router(aktionen.router(eintrag_fuer, g, quit_soon=quit_soon))
     app.include_router(downloads.router(eintrag_fuer))
     app.include_router(teilen.router(eintrag_fuer))
+    if hosted:  # the desktop app has no calendar subscription
+        app.include_router(kalenderabo.router(eintrag_fuer, g, nutzer, zugang.config.public_url))
     return app
 
 

@@ -1,0 +1,40 @@
+{#- The calendar subscription: switch on, renew, stop (web/kalenderabo.py). -#}
+{% extends "seite.html" %}
+{% import "gefuehl/komponenten.html" as k %}
+
+{% block inhalt %}
+{%- if adresse %}
+<p>Dein Kalender-Abo ist eingeschaltet. Es zeigt deine offenen Fristen als Termine mit Erinnerung.</p>
+<p><a class="gf-knopf gf-knopf--haupt" href="{{ webcal }}">Kalender abonnieren</a></p>
+<p class="gf-leise">Oder die Adresse im Kalender-Programm eintragen:</p>
+<p><input class="td-adresse" type="text" readonly value="{{ adresse }}" onfocus="this.select()"></p>
+
+<h2>Bevor du abonnierst</h2>
+<ul>
+  <li>Wer diese Adresse kennt, sieht Strecke, Zug und Fristen. Gib sie nur weiter, wenn du es willst.</li>
+  <li>iPhone und Mac: Beim Abonnieren darf die Option „Alarme entfernen“ nicht aktiv sein, sonst fehlen die Erinnerungen.</li>
+  <li>Google Kalender zeigt die Termine ohne Alarm und aktualisiert sie nur verzögert.</li>
+</ul>
+
+<h2>Adresse ersetzen</h2>
+<p class="gf-leise">Eine neue Adresse macht die alte sofort ungültig. Dann musst du das Abo im Kalender-Programm neu eintragen.</p>
+<form method="post" action="/kalenderabo/erneuern">
+  <input type="hidden" name="_token" value="{{ td_token }}">
+  {{ k.knopf("Neue Adresse erzeugen", variante="zweit") }}
+</form>
+
+<h2>Abo beenden</h2>
+<p class="gf-leise">Die Adresse funktioniert danach nicht mehr. Im Kalender-Programm kannst du das Abo löschen.</p>
+<form method="post" action="/kalenderabo/beenden">
+  <input type="hidden" name="_token" value="{{ td_token }}">
+  {{ k.knopf("Abo beenden", variante="zweit") }}
+</form>
+{%- else %}
+<p>Mit dem Kalender-Abo erscheinen deine offenen Fristen als Termine in deinem Kalender, auf iPhone, Mac oder Google Kalender. Die Erinnerung kommt am Tag, an dem du handeln musst.</p>
+<p class="gf-leise">Das Abo ist aus. Erst wenn du es einschaltest, entsteht eine persönliche Adresse.</p>
+<form method="post" action="/kalenderabo/erneuern">
+  <input type="hidden" name="_token" value="{{ td_token }}">
+  {{ k.knopf("Abo einschalten") }}
+</form>
+{%- endif %}
+{% endblock %}

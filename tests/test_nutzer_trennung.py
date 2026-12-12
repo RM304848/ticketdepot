@@ -94,6 +94,16 @@ OHNE_ID_MIT_DATEN = {
     ("POST", "/import"),
     ("POST", "/pruefen"),
     ("POST", "/teilen"),
+    ("GET", "/kalenderabo"),  # Verwaltung des Abos: mit Anmeldung (web/kalenderabo.py)
+    ("POST", "/kalenderabo/erneuern"),
+    ("POST", "/kalenderabo/beenden"),
+}
+
+#: Ohne Anmeldung, aber mit dem Geheimnis der Person im Pfad (web/kalenderabo.py). Unbekanntes
+#: oder falsches Geheimnis ist 404; test_kalenderabo.py prüft das Verhalten.
+OEFFENTLICH_MIT_GEHEIMNIS = {
+    ("GET", "/kalender/{user_id}/{geheimnis}.ics"),
+    ("HEAD", "/kalender/{user_id}/{geheimnis}.ics"),
 }
 
 #: Ohne Personendaten: öffentliche Pfade, Startseiten der Anmeldung (zugang), gefuehl-Hilfen, Ordner.
@@ -117,7 +127,7 @@ OHNE_PERSONENDATEN = {
     ("MOUNT", "/icons"),
 }
 
-TABELLEN = MIT_ID | OHNE_ID_MIT_DATEN | OHNE_PERSONENDATEN
+TABELLEN = MIT_ID | OHNE_ID_MIT_DATEN | OHNE_PERSONENDATEN | OEFFENTLICH_MIT_GEHEIMNIS
 
 #: Form-Inhalte für die Aktionen mit Fahrt-ID, damit die Prüfung der Felder nicht vorher greift.
 FORMULAR = {

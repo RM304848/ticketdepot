@@ -13,6 +13,7 @@
 {%- if desktop %}
 <a class="gf-konto-punkt" href="/beenden">Beenden</a>
 {%- else %}
+<a class="gf-konto-punkt" href="/kalenderabo">Kalender abonnieren</a>
 <form method="post" action="/abmelden">
   <input type="hidden" name="_token" value="{{ td_token }}">
   <button class="gf-konto-punkt" type="submit">Abmelden</button>

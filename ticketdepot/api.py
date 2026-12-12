@@ -253,6 +253,13 @@ class Api:
         e = calendar_ics.event(view)
         return (calendar_ics.filename(e), calendar_ics.ics([e])) if e else None
 
+    def calendar_abo(self) -> bytes:
+        """The subscription (web/kalenderabo.py): the deadlines of calendar() for all journeys,
+        without order numbers or proof names. No deadlines is an empty, valid calendar."""
+        events = [e for v in self._views(_now()) if (e := calendar_ics.event(v, abo=True))]
+        events.sort(key=lambda e: e["date"])
+        return calendar_ics.ics(events)
+
     # --- view model ----------------------------------------------------------------
 
     def _views(self, now: datetime) -> list[dict]:

@@ -28,7 +28,7 @@ APP = "ticketdepot"
 #: installer fetch before anyone is signed in. Nothing here holds a ticket.
 PUBLIC_PATHS = ("/healthz", "/api/ping", "/manifest.json", "/manifest.webmanifest", "/sw.js",
                 "/gefuehl/offline")
-PUBLIC_PREFIXES = ("/icons/", "/auth/", "/gefuehl/static/", "/statisch/")
+PUBLIC_PREFIXES = ("/icons/", "/auth/", "/gefuehl/static/", "/statisch/", "/kalender/")
 
 
 def hosted(env: Mapping[str, str] | None = None) -> bool:

@@ -28,6 +28,7 @@
   {{ k.leer("Nichts offen", "Keine Frage, kein Antrag, keine Frist. Alle Fahrten stehen unter Alle.") }}
   {%- endfor %}
 </div>
-<p class="td-reihe">{{ k.knopf("Alle Fristen in Kalender", href="/ics/alle.ics", variante="zweit") }}</p>
+<p class="td-reihe">{{ k.knopf("Alle Fristen in Kalender", href="/ics/alle.ics", variante="zweit") }}
+  {%- if not desktop %} {{ k.knopf("Kalender abonnieren", href="/kalenderabo", variante="zweit") }}{% endif %}</p>
 {%- endif %}
 {% endblock %}

@@ -74,7 +74,7 @@ def install(app: FastAPI, *, token: str, port: int, hosts: tuple[str, ...]) -> N
                 stale = {"HX-Refresh": "true"} if request.headers.get("hx-request") else None
                 return PlainTextResponse("Forbidden", 403, headers=stale)
         response = await call_next(request)
-        response.headers["Cache-Control"] = "no-store"
+        response.headers.setdefault("Cache-Control", "no-store")  # the calendar subscription sets its own
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
