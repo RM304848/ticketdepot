@@ -148,6 +148,12 @@ def test_not_ridden_20_to_59_goes_straight_to_the_vorrat():
     assert "ICE 725 kam am 01.08.2026 um 18:15 statt 17:51" in v.evidence
 
 
+def test_vorrat_hints_at_a_refund_only_where_the_app_offers_none():
+    """The train may have caught up after a forecast of 60 min or more, which the data does not show."""
+    assert rules.REFUND_HINT in run(30, ridden="nein").detail
+    assert rules.REFUND_HINT not in run(75, ridden="nein", choice="vorrat").detail
+
+
 def test_used_later():
     v = run(30, ridden="nein", vorrat_used_on="2026-09-01")
     assert v.state == "done" and v.reuse_until is None

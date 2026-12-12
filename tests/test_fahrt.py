@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ticketdepot import api as api_module
+from ticketdepot import rules
 from ticketdepot.web import create_app
 from tests.beispiel import fuellen
 
@@ -166,6 +167,7 @@ def test_to_vorrat_states_the_lifted_zugbindung(app):
     after = api.journey(j["id"])
     assert (after["ridden"], after["choice"], after["reported"]) == ("nein", "vorrat", "zugbindung")
     assert "Im Vorrat" in card
+    assert rules.REFUND_HINT in card
 
 
 def test_ticket_used_leaves_the_vorrat(app):

@@ -111,6 +111,7 @@ RULES = {
 }
 
 REFUND_CONDITION = f"Nur wenn du dadurch mindestens {REFUND_MIN} min später angekommen wärst – sonst später fahren."
+REFUND_HINT = f"Waren ab {REFUND_MIN} min Verspätung angekündigt? Dann kannst du stattdessen bei der DB Geld zurück verlangen."
 FORCE_MAJEURE_LINE = "Ausnahme möglich bei höherer Gewalt (z. B. Naturkatastrophe, Polizeieinsatz)"
 RULE_LINK_LABEL = "Regel bei bahn.de ↗"
 
@@ -486,6 +487,8 @@ def _not_ridden(v: Verdict, refund_possible: bool, choice: str, refund: Answer, 
         else:
             v.state, v.headline = "reuse", f"Im Vorrat · gültig bis {_de(v.reuse_limit)}"
             v.detail = "Die Fahrt darf später nachgeholt werden. Bei der Kontrolle das Nachweis-PDF zeigen."
+            if not refund_possible:  # the data only shows the arrival, the forecast may have been higher
+                v.detail += f" {REFUND_HINT}"
             v.reuse_until = v.reuse_limit
             v.outcomes = ["wiederverwendbar"]
             _due(v, "vorrat")
