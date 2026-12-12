@@ -33,7 +33,7 @@ a = Analysis(
         "uvicorn.loops.asyncio", "uvicorn.protocols.http.h11_impl", "uvicorn.lifespan.off",
     ],
     # The login (zugang) is only for the home server, never in the desktop app.
-    excludes=["tkinter", "webview", "pytest", "zugang", "authlib", "argon2"],
+    excludes=["tkinter", "webview", "pytest", "zugang", "authlib", "argon2", "melden", "pywebpush"],
 )
 pyz = PYZ(a.pure)
 

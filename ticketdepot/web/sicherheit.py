@@ -13,6 +13,9 @@ Two exceptions need no token, only no foreign Origin:
   comes from. So /teilen takes requests without an Origin, or from our own page.
 - POST /gefuehl/praeferenz, gefuehl's colour-mode form, which carries no token. The
   most another site could do there is switch light and dark.
+On the home server the two push writes (POST /push/abo, DELETE /push/abo, POST /push/test)
+send no token either: melden.js sends them as a script. They need an own Origin instead
+(`ursprung_wege`, see web/melde.py): a missing or foreign one is 403. Nothing else changes.
 
 On the home server the same checks hold, with more names (TICKETDEPOT_HOSTS): the HTTPS
 address and the service name the Launchpad uses for the manifest. There the app has a
@@ -33,6 +36,8 @@ TOKEN_HEADER = "X-Ticketdepot-Token"
 TOKEN_FIELD = "_token"
 FORMS = ("application/x-www-form-urlencoded", "multipart/form-data")
 WITHOUT_TOKEN = ("/teilen", "/gefuehl/praeferenz")
+#: The push writes of the home server (web/melde.py): no token, but an own Origin is required.
+PUSH_WEGE = ("/push/abo", "/push/test")
 
 
 class StartRefused(Exception):
@@ -55,8 +60,10 @@ def check_listen(host: str) -> None:
         f"127.0.0.1, TICKETDEPOT_ONLY_THIS_COMPUTER=1 setzen.")
 
 
-def install(app: FastAPI, *, token: str, port: int, hosts: tuple[str, ...]) -> None:
-    """Adds the checks above, and the headers every answer carries, to `app`."""
+def install(app: FastAPI, *, token: str, port: int, hosts: tuple[str, ...],
+            ursprung_wege: tuple[str, ...] = ()) -> None:
+    """Adds the checks above, and the headers every answer carries, to `app`.
+    `ursprung_wege`: paths that take a write without the token, but only with an own Origin."""
     allowed_hosts = (f"127.0.0.1:{port}", f"localhost:{port}", *hosts)
     own_origins = (f"http://127.0.0.1:{port}", f"http://localhost:{port}",
                    *(f"https://{h}" for h in hosts if ":" not in h))
@@ -69,7 +76,10 @@ def install(app: FastAPI, *, token: str, port: int, hosts: tuple[str, ...]) -> N
             origin = request.headers.get("origin")
             if origin is not None and origin not in own_origins:
                 return PlainTextResponse("Forbidden", 403)
-            if request.url.path not in WITHOUT_TOKEN and not secrets.compare_digest(
+            if request.url.path in ursprung_wege:
+                if origin not in own_origins:  # no Origin at all, or a foreign one
+                    return PlainTextResponse("Forbidden", 403)
+            elif request.url.path not in WITHOUT_TOKEN and not secrets.compare_digest(
                     (await _token(request)).encode(), token.encode()):
                 stale = {"HX-Refresh": "true"} if request.headers.get("hx-request") else None
                 return PlainTextResponse("Forbidden", 403, headers=stale)

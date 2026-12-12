@@ -13,11 +13,11 @@ WORKDIR /app
 COPY requirements.lock ./
 RUN pip install --no-deps -r requirements.lock
 
-# zugang (login building block, Pocket ID on the home server) and gefuehl (shared
-# design package, for the rebuild) as built wheels, exactly these versions; the
-# checksums are in vendor/SHA256SUMS and are checked here.
+# zugang (login building block, Pocket ID on the home server), gefuehl (shared design
+# package, for the rebuild) and melden (Web-Push, home server only) as built wheels,
+# exactly these versions; the checksums are in vendor/SHA256SUMS and are checked here.
 COPY vendor ./vendor
-RUN cd vendor && sha256sum -c SHA256SUMS && pip install --no-deps ./zugang-*.whl ./gefuehl-*.whl
+RUN cd vendor && sha256sum -c SHA256SUMS && pip install --no-deps ./melden-*.whl ./zugang-*.whl ./gefuehl-*.whl
 
 # Then the app itself (a plain package, started with `python -m ticketdepot`).
 COPY ticketdepot ./ticketdepot

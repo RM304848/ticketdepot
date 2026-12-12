@@ -1,0 +1,8 @@
+{#- Mitteilungen auf dem Heimserver: der Einstellungsblock von melden (web/melde.py). -#}
+{% extends "seite.html" %}
+
+{% block inhalt %}
+<p>Ticketdepot meldet sich auf diesem Gerät, wenn ein Anspruch bereitliegt oder eine Fahrt wissen
+will, ob du gefahren bist. Fristen erscheinen im Kalenderabo, nicht als Mitteilung.</p>
+{% include "melden_block.html" %}
+{% endblock %}

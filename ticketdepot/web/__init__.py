@@ -40,7 +40,8 @@ def create_app(api: Api | None, *, token: str, port: int, hosts: tuple[str, ...]
     app = FastAPI(title="Ticketdepot", docs_url=None, redoc_url=None, openapi_url=None)
     if hosted:
         anmeldung.install(app, zugang)
-    sicherheit.install(app, token=token, port=port, hosts=hosts)  # added last: runs first
+    sicherheit.install(app, token=token, port=port, hosts=hosts,
+                       ursprung_wege=sicherheit.PUSH_WEGE if hosted else ())  # added last: runs first
 
     if hosted:
         app.state.nutzer = nutzer
@@ -64,14 +65,18 @@ def create_app(api: Api | None, *, token: str, port: int, hosts: tuple[str, ...]
     def manifest_json():
         return JSONResponse(g.manifest(), media_type="application/manifest+json")
 
+    if hosted:  # the push part (melden) is only on the home server, imported only here
+        from . import melde
+        melde.vorab(app, g)  # before shell.install: its worker and /statisch/melden come first
     shell.install(app, g)
     app.mount("/icons", StaticFiles(directory=shell.STATISCH / "icons"), name="icons")
     app.include_router(seiten.router(eintrag_fuer, g))
     app.include_router(aktionen.router(eintrag_fuer, g, quit_soon=quit_soon))
     app.include_router(downloads.router(eintrag_fuer))
     app.include_router(teilen.router(eintrag_fuer))
-    if hosted:  # the desktop app has no calendar subscription
+    if hosted:  # the desktop app has no calendar subscription and no push
         app.include_router(kalenderabo.router(eintrag_fuer, g, nutzer, zugang.config.public_url))
+        app.include_router(melde.router(eintrag_fuer, g, nutzer, zugang))
     return app
 
 

@@ -7,6 +7,7 @@ GitHub-Release (`packaging/release_notes.py`), ohne ihn bricht der Release ab.
 
 ## Unveröffentlicht
 
+- **Mitteilungen** (Heimserver): Auf dem Gerät kommt eine Mitteilung, wenn ein Anspruch bereitliegt oder eine Fahrt wissen will, ob du gefahren bist. Einschalten unter „Mitteilungen“ im Kontomenü.
 - **Kalender abonnieren** (Heimserver): Deine offenen Fristen erscheinen als Termine in iPhone, Mac oder Google Kalender, mit einer eigenen Adresse, die ohne Anmeldung abrufbar ist und sich jederzeit ersetzen oder abschalten lässt.
 
 ## 0.2.0 – 2026-12-07

@@ -21,7 +21,7 @@ def test_checksums_match_the_wheels():
 
 
 def test_one_wheel_each():
-    for package in ("zugang", "gefuehl"):
+    for package in ("zugang", "gefuehl", "melden"):
         assert len(list(VENDOR.glob(f"{package}-*.whl"))) == 1, package
 
 

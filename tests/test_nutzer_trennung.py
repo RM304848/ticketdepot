@@ -97,6 +97,12 @@ OHNE_ID_MIT_DATEN = {
     ("GET", "/kalenderabo"),  # Verwaltung des Abos: mit Anmeldung (web/kalenderabo.py)
     ("POST", "/kalenderabo/erneuern"),
     ("POST", "/kalenderabo/beenden"),
+    # Mitteilungen (web/melde.py): jede Person nur mit ihrem eigenen Abo und Push-Datei
+    ("GET", "/mitteilungen"),
+    ("GET", "/push/schluessel"),
+    ("POST", "/push/abo"),
+    ("DELETE", "/push/abo"),
+    ("POST", "/push/test"),
 }
 
 #: Ohne Anmeldung, aber mit dem Geheimnis der Person im Pfad (web/kalenderabo.py). Unbekanntes
@@ -124,6 +130,7 @@ OHNE_PERSONENDATEN = {
     ("GET", "/auth/callback"),
     ("MOUNT", "/gefuehl/static"),
     ("MOUNT", "/statisch"),
+    ("MOUNT", "/statisch/melden"),  # melden.js und sw-push.js: öffentliche Skriptdateien
     ("MOUNT", "/icons"),
 }
 
