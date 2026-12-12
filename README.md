@@ -51,13 +51,21 @@ Offline-Seite und die Symbole erreichbar. Die Namen der Adresse erlaubt
 `TICKETDEPOT_HOSTS`. „Beenden“ und „Aus Downloads“ gibt es dort nicht; abmelden geht im
 Kontomenü.
 
-Viele PDFs auf einmal: in einen Ordner im Datenordner des Containers legen, dann
+**Daten je Person:** Jede angemeldete Person sieht nur ihre eigenen Tickets; sie liegen unter
+`nutzer/<id>/` im Datenordner. Wer den Server betreibt, kann alle Ordner lesen. Tickets
+werden auf der Seite hochgeladen, `--import` gibt es dort nicht. Bestehende Daten ohne
+Person übernimmt `tools/nutzer_uebernehmen.py`.
 
-```bash
-docker compose exec ticketdepot python -m ticketdepot --no-open --import /daten/<ordner>
-```
+**Mitteilungen:** Unter **Mitteilungen** im Kontomenü je Gerät einschalten. Sie kommen, wenn
+ein Anspruch bereitliegt oder eine Fahrt wissen will, ob du gefahren bist, jedes davon
+einmal. Geprüft wird täglich um 09:00 Uhr (Europe/Berlin), mit `TICKETDEPOT_PUSH_ZEIT=HH:MM`
+zu einer anderen Zeit. `TICKETDEPOT_PUSH_KONTAKT` setzt die Kontaktadresse für den
+Push-Dienst; ohne sie ist es die Adresse der App.
 
-Das geht auch, während Ticketdepot läuft: Die neuen Tickets stehen gleich auf der Seite.
+**Kalender abonnieren:** Ebenfalls im Kontomenü. Die offenen Fristen erscheinen als Termine
+in iPhone, Mac oder Google Kalender. Die Adresse ist geheim, funktioniert aber ohne
+Anmeldung: Wer sie kennt, sieht Strecke, Zug und Fristen. Sie lässt sich ersetzen oder
+abschalten.
 
 `POST /teilen` braucht kein Token der Seite, nimmt aber nur Formulare ohne `Origin` oder
 von der eigenen Adresse an; eine fremde Webseite wird abgelehnt, ebenso jeder fremde
@@ -80,7 +88,7 @@ Hostname. Auf dem Heimserver braucht es außerdem die Anmeldung.
 - Hin- und Rückfahrt zu einem Preis: Basis ist der halbe Preis. Entschädigungen unter 4 € zahlt die DB nicht aus.
 - Fristen zählen ab Reisedatum (Abfahrt). Die App setzt für Anträge **3 Monate** (bahn.de nennt 12 Monate); Vorrat-Tickets gelten 1 Jahr.
 - „Bald fällig“: Anträge 21 Tage vor der Frist, Vorrat-Tickets 30 Tage vor Ablauf. Am selben Tag liegt der Kalendereintrag. Ist die eigene Frist verpasst, zeigt die App die Frist laut bahn.de.
-- Grundlage ist die *erwartete* Verspätung; die App sieht die *tatsächliche* als Näherung.
+- Grundlage ist die *erwartete* Verspätung; die App sieht die *tatsächliche* als Näherung. Waren ab 60 min angekündigt und der Zug hat aufgeholt, bietet sie keine Erstattung an; die Vorrats-Karte erinnert dann daran, dass du bei der DB Geld zurück verlangen kannst.
 - Alle Regeln, Schwellen, Texte und die offiziellen bahn.de-Seiten stehen in [`ticketdepot/rules.py`](ticketdepot/rules.py) (`LAST_VERIFIED`). `python tools/check_links.py` prüft die Links.
 
 **Vorrat:** Für ein Ticket, das du später nutzen willst, gibt es ein **Nachweis-PDF**: das Original-Ticket unverändert (Barcode bleibt gültig) plus eine Seite mit Verspätung, Gültigkeit und Quelle. Aufs Handy legen (Dateien/Drive) und bei der Kontrolle zeigen. Mit **Nachweis-Bild hinzufügen** kommt ein eigener Beleg dazu, z. B. der Screenshot der DB-Meldung „Zugbindung aufgehoben“: als eigene Seite am Ende des PDFs. Dazu **In Kalender** (.ics oder Google Kalender).
@@ -100,7 +108,8 @@ Python 3.11+:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt        # Windows: .venv\Scripts\pip install -r requirements.txt
+.venv/bin/pip install -r requirements.lock -r requirements.txt   # Windows: .venv\Scripts\pip ...
+.venv/bin/pip install --no-deps vendor/*.whl     # Windows: die drei Dateien einzeln angeben
 .venv/bin/python -m ticketdepot                  # oder Doppelklick auf Ticketdepot.command / Ticketdepot.bat
 ```
 
@@ -116,7 +125,7 @@ Tests: `.venv/bin/python -m pytest`. Echte Tickets für Parser-Tests gehören na
 | `ticketdepot/proof_pdf.py` | Nachweis-PDF: Original-Ticket + angehängte Nachweisseite (inkrementelles Update) |
 | `ticketdepot/calendar_ics.py` | Kalendereinträge (.ics, Google-Kalender-Link) |
 | `ticketdepot/store.py` | SQLite im Benutzerordner, mit Schema-Migration |
-| `ticketdepot/api.py`, `web/` | API für die Oberfläche (FastAPI, uvicorn); nur `127.0.0.1`, Host-Prüfung und Token pro Start |
+| `ticketdepot/api.py`, `web/` | API für die Oberfläche (FastAPI, uvicorn); Host-Prüfung und Token pro Start; Desktop nur `127.0.0.1`, Heimserver mit Anmeldung |
 | `ticketdepot/__main__.py` | Start: Server, Browser, Tray-Symbol, nur eine Instanz |
 | `ticketdepot/web/templates/`, `web/statisch/` | Oberfläche: Seiten in der Shell von gefuehl (Jinja, HTMX), eigenes CSS nur für Layout |
 
