@@ -30,8 +30,8 @@ RUN useradd --create-home --uid 1000 app \
 USER app
 
 # All data (database, PDFs, delay data cache, zugang's sessions) lives in /daten, a
-# bind mount. Many PDFs at once: `docker compose exec ticketdepot python -m ticketdepot
-# --import <folder>`; the page has no "Downloads" button on the home server.
+# bind mount. Signed-in people upload on the page; there is no `--import` and no
+# "Downloads" button on the home server.
 ENV TICKETDEPOT_DATA=/daten \
     TICKETDEPOT_HOST=0.0.0.0
 
