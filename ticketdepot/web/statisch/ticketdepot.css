@@ -57,6 +57,7 @@
 
 /* Offen: the heading with "Tickets hinzufügen" beside it, then one summary line. */
 .td-kopfzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--abstand-2); }
+.td-kopfzeile > .gf-titel { min-height: var(--ziel); }
 .td-zahlen { margin-top: 0; }
 .td-pruefung:empty { display: none; }
 .td-ergebnisse > * + * { margin-top: var(--abstand-1); }
