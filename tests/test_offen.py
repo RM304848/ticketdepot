@@ -120,8 +120,8 @@ def test_import_several_pdfs_at_once_and_say_what_failed(tmp_path, monkeypatch):
         files.append(("pdf", ("rechnung.pdf", b"kein Ticket", "application/pdf")))
         answer = post(client, "/import", files=files)
     assert answer.status_code == 422  # one of them failed
-    assert answer.text.count("importiert.</p>") == 2 and "rechnung.pdf" in answer.text
-    assert 'class="gf-fehler"' in answer.text and 'href="/"' in answer.text
+    assert answer.text.count("importiert.</div>") == 2 and "rechnung.pdf" in answer.text
+    assert 'gf-meldung--fehler' in answer.text and 'href="/"' in answer.text
     assert len({j["order_number"] for j in api.overview()["journeys"]}) == 2
 
 

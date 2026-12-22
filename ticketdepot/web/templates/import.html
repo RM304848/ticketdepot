@@ -9,8 +9,8 @@
 {%- if ergebnisse %}
 <section class="td-ergebnisse" role="status">
   {%- for e in ergebnisse %}
-  {%- if e.ok %}<p class="gf-hinweis">{{ e.message }}</p>
-  {%- else %}<p class="gf-fehler">{{ k.symbol('warn') }}<span>{{ e.message }}</span></p>{% endif %}
+  {%- if e.ok %}{{ k.meldung(e.message, "erfolg") }}
+  {%- else %}{{ k.meldung(e.message, "fehler") }}{% endif %}
   {%- endfor %}
   {%- if ergebnisse | selectattr("ok") | list %}<p>{{ k.knopf("Zu Offen", href="/", variante="zweit") }}</p>{% endif %}
 </section>

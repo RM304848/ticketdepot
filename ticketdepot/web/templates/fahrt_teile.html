@@ -133,7 +133,7 @@
   <h2 class="gf-karte-titel"><a href="/fahrt/{{ j.id }}">{{ j.origin }} nach {{ j.destination }}</a></h2>
   {%- endif %}
   {%- if fehler %}
-  <p class="gf-fehler" role="alert">{{ k.symbol('warn') }}<span>{{ fehler }}</span></p>
+  {{ k.meldung(fehler, "fehler") }}
   {%- endif %}
 
   {%- if v.state == "future" %}
