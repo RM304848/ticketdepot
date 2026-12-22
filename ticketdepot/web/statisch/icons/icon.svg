@@ -1,9 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- Ticketdepot: ein Ticket mit Kerben und Perforation (wie das Logo im Kopf),
-       auf teal-500 aus style.css. Abgerundet: Symbol fuer Browser und Android. -->
-  <rect x="32" y="32" width="960" height="960" rx="224" fill="#008080"/>
-  <rect x="192" y="320" width="640" height="384" rx="64" fill="#ffffff"/>
-  <circle cx="192" cy="512" r="64" fill="#008080"/>
-  <circle cx="832" cy="512" r="64" fill="#008080"/>
-  <line x1="608" y1="352" x2="608" y2="672" stroke="#008080" stroke-width="40" stroke-dasharray="40 40"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0a2227"/>
+  <path d="M108 160 H404 A24 24 0 0 1 428 184 V220 A36 36 0 0 0 428 292 V328 A24 24 0 0 1 404 352 H108 A24 24 0 0 1 84 328 V292 A36 36 0 0 0 84 220 V184 A24 24 0 0 1 108 160 Z" fill="#4a9aa5"/>
+  <path d="M316 186 V332" stroke="#ffe04a" stroke-width="22" stroke-dasharray="22 20"/>
 </svg>
