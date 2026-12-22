@@ -317,12 +317,8 @@
 
   <h2>Angaben</h2>
   {% call formular(j, "angaben") %}
-    {% call k.feld("kontrolliert-" ~ j.id, "Kontrolliert? (nur für dich)", name="controlled", art="select") %}
-      {%- for key, text in regeln.controlled.items() %}<option value="{{ key }}"{% if key == (j.controlled or "") %} selected{% endif %}>{{ text }}</option>{% endfor %}
-    {% endcall %}
-    {% call k.feld("antrag-" ~ j.id, "Antrag", name="claim_status", art="select") %}
-      {%- for key, text in regeln.claim.items() %}<option value="{{ key }}"{% if key == (j.claim_status or "") %} selected{% endif %}>{{ text }}</option>{% endfor %}
-    {% endcall %}
+    {{ k.segmente("kontrolliert-" ~ j.id, "Kontrolliert? (nur für dich)", regeln.controlled.items() | list, aktiv=j.controlled or "", name="controlled") }}
+    {{ k.segmente("antrag-" ~ j.id, "Antrag", regeln.claim.items() | list, aktiv=j.claim_status or "", name="claim_status") }}
     {{ k.feld("beantragt-am-" ~ j.id, "Beantragt am", name="claim_date", typ="date", wert=j.claim_date or "") }}
     {{ k.feld("ausgezahlt-" ~ j.id, "Ausgezahlt in €", name="claim_amount",
               wert=("%.2f" | format(j.claim_amount)).replace(".", ",") if j.claim_amount is not none else "") }}
