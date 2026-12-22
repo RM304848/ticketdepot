@@ -18,7 +18,7 @@
    a <details> instead of confirm(), so it works without JavaScript. #}
 {% macro rueckfrage(j, frage, text, pfad, knopf, name=None, wert=None) -%}
 <details class="td-rueckfrage">
-  <summary class="gf-knopf gf-knopf--zweit">{{ frage }}</summary>
+  <summary class="gf-knopf gf-knopf--text">{{ frage }}</summary>
   {%- if text %}<p class="gf-leise">{{ text }}</p>{% endif %}
   {% call formular(j, pfad) %}{{ k.knopf(knopf, variante="zweit", name=name, wert=wert) }}{% endcall %}
 </details>
@@ -52,7 +52,7 @@
 {%- endset -%}
 {%- if offen %}{{ feld }}{% else %}
 <details class="td-rueckfrage"{% if j.manual_arrival %} open{% endif %}>
-  <summary class="gf-knopf gf-knopf--zweit">{% if j.manual_arrival %}Ankunft laut dir: {{ j.manual_arrival | tag }}, {{ j.manual_arrival | uhrzeit }}{% else %}{{ text }}{% endif %}</summary>
+  <summary class="gf-knopf gf-knopf--text">{% if j.manual_arrival %}Ankunft laut dir: {{ j.manual_arrival | tag }}, {{ j.manual_arrival | uhrzeit }}{% else %}{{ text }}{% endif %}</summary>
   {{ feld }}
 </details>
 {%- endif %}
@@ -174,7 +174,7 @@
   </div>
   {% endcall %}
   <details class="td-warum">
-    <summary class="gf-knopf gf-knopf--zweit">Warum?</summary>
+    <summary class="gf-knopf gf-knopf--text">Warum?</summary>
     {%- for key in ("ja", "nein") %}
     {%- set a = v.answers[key] %}
     <p><b>{{ v.answer_keys[key] }}</b></p>

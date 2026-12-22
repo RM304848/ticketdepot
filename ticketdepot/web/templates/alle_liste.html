@@ -13,7 +13,7 @@
 </form>
 
 <details class="td-filter"{% if filter_offen %} open{% endif %}>
-  <summary class="gf-knopf gf-knopf--zweit">Filter{% if aktive %}, {{ aktive }} aktiv{% endif %}</summary>
+  <summary class="gf-knopf gf-knopf--text">Filter{% if aktive %}, {{ aktive }} aktiv{% endif %}</summary>
   {%- for label, optionen in gruppen %}
   <p class="gf-leise">{{ label }}</p>
   {{ k.filter(label, optionen, "liste") }}

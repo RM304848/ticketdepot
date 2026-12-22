@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from gefuehl import pruefung
 
 from ticketdepot import api as api_module
 from ticketdepot.web import create_app
@@ -201,3 +202,8 @@ def test_the_service_worker_is_gefuehls(client):
     sw = client.get("/sw.js").text
     assert "ticketdepot-geteilt" not in sw and "/gefuehl/offline" in sw
     assert client.get("/gefuehl/offline").status_code == 200
+
+
+@pytest.mark.parametrize("seite", SEITEN)
+def test_only_known_gf_classes(client, seite):
+    assert pruefung.unbekannte_klassen(client.get(seite).text) == set()
