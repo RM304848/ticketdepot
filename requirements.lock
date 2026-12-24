@@ -41,7 +41,7 @@ pycparser==3.12
 pydantic==2.14.4
 pydantic_core==2.50.5
 pymupdf==1.28.2
-pypdf==6.19.0
+pypdf==7.3.1
 python-multipart==0.0.34
 pywebpush==2.5.0
 requests==2.34.2

@@ -1,6 +1,6 @@
 duckdb>=1.1
 pymupdf>=1.24
-pypdf>=5.0
+pypdf>=7.2.0  # older ones have known security holes
 pystray>=0.19
 pillow>=10
 truststore>=0.9  # HTTPS verification against the OS certificate store (packaged app)
