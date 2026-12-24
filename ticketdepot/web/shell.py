@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from gefuehl import Gefuehl, Section
 
 from .. import __version__, rules
+from ..api import offen_zeile
 
 PACKAGE = Path(__file__).parent
 STATISCH = PACKAGE / "statisch"
@@ -53,7 +54,7 @@ def gefuehl(*, hosted: bool, token: str) -> TicketdepotGefuehl:
                    {"name": "Alle Fahrten", "url": "/alle"}, {"name": "Tickets hinzufügen", "url": "/import"}],
         templates_dir=PACKAGE / "templates",
     )
-    g.env.filters.update(datum=datum, tag=tag, uhrzeit=uhrzeit, eur=eur)
+    g.env.filters.update(datum=datum, tag=tag, uhrzeit=uhrzeit, eur=eur, offen_zeile=offen_zeile)
     g.env.globals.update(td_token=token, regeln=rules.config(), desktop=not hosted, version=__version__,
                          td_css_url=_versioniert("ticketdepot.css"), td_htmx_url=_versioniert("htmx.min.js"),
                          td_js_url=_versioniert("ticketdepot.js"))

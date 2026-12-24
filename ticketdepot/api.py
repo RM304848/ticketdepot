@@ -345,6 +345,19 @@ def _final(row: dict) -> bool:
     return _now() - row["journey"].arrival > FINAL_AFTER
 
 
+def offen_zeile(summe: dict) -> str | None:
+    """The one line above Offen (and under the tile on the Launchpad) from a summary. None:
+    nothing is open."""
+    teile = []
+    if n := summe["open_count"]:
+        teile.append(f"{n} {'Antrag' if n == 1 else 'Anträge'} bereit, {rules._eur(summe['open_eur'])}")
+    if n := summe["needs_input"]:
+        teile.append(f"{n} {'Frage' if n == 1 else 'Fragen'}")
+    if n := summe["due_soon"]:
+        teile.append(f"{n} bald fällig")
+    return " · ".join(teile) or None
+
+
 def _summary(views: list[dict]) -> dict:
     open_claims = [v for v in views if v["verdict"]["state"] == "claim"]
     return {

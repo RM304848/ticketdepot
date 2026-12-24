@@ -48,10 +48,14 @@ ohne Browserleiste, mit eigenem Symbol.
 (`ticketdepot/web/anmeldung.py`, mit zugang): Mit `TICKETDEPOT_LOGIN=pocket-id` und den
 Einstellungen des Clients kommt nur hinein, wer in `app-ticketdepot-user` ist. Ohne
 Anmeldung sind nur `/healthz`, `/api/ping`, das Manifest, der Service Worker, die
-Offline-Seite, die Symbole, das Kalenderabo (mit seinem Geheimnis) und `POST /eingang`
-(mit dem Schlüssel der Person) erreichbar. Die Namen der Adresse erlaubt
+Offline-Seite, die Symbole, das Kalenderabo (mit seinem Geheimnis), `POST /eingang`
+(mit dem Schlüssel der Person) und `GET /launchpad/zeile` erreichbar. Die Namen der Adresse erlaubt
 `TICKETDEPOT_HOSTS`. „Beenden“ und „Aus Downloads“ gibt es dort nicht; abmelden geht im
 Kontomenü.
+
+**Zeile auf dem Launchpad:** Mit `LAUNCHPAD_KEY` (mindestens 32 Zeichen, derselbe wie beim
+Launchpad) liefert `GET /launchpad/zeile` die Zeile von „Offen“ für eine Person. Ohne den
+Schlüssel gibt es die Adresse nicht.
 
 **Daten je Person:** Jede angemeldete Person sieht nur ihre eigenen Tickets; sie liegen unter
 `nutzer/<id>/` im Datenordner. Wer den Server betreibt, kann alle Ordner lesen. Tickets

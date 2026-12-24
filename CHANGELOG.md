@@ -7,6 +7,7 @@ GitHub-Release (`packaging/release_notes.py`), ohne ihn bricht der Release ab.
 
 ## Unveröffentlicht
 
+- **Zeile auf dem Launchpad** (Heimserver): Unter der Kachel steht, was bei dir offen ist, so wie oben auf „Offen“.
 - **Tickets per Mail** (Heimserver, wenn ein Postfach eingerichtet ist): Ticket-Mail an deine eigene Adresse weiterleiten, die PDF wird von selbst eingelesen. Die Adresse findest du unter „Tickets zusenden“ im Kontomenü.
 - **Vom iPhone teilen** (Heimserver): Mit einem Kurzbefehl schickst du PDFs aus dem Teilen-Menü an Ticketdepot. Den Schlüssel dafür gibt es ebenfalls unter „Tickets zusenden“.
 - **Hinweis im Vorrat:** Waren ab 60 min Verspätung angekündigt und der Zug hat danach aufgeholt, erinnert die Karte daran, dass du statt später zu fahren Geld zurück verlangen kannst.

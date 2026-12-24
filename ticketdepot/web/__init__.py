@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .. import __version__
-from ..api import Api
+from ..api import Api, offen_zeile
 from . import aktionen, anmeldung, downloads, kalenderabo, seiten, shell, sicherheit, teilen
 from .arbeiter import Arbeiter
 from .nutzer import Eintrag, Nutzer
@@ -82,7 +82,17 @@ def create_app(api: Api | None, *, token: str, port: int, hosts: tuple[str, ...]
         app.include_router(kalenderabo.router(eintrag_fuer, g, nutzer, zugang.config.public_url))
         app.include_router(melde.router(eintrag_fuer, g, nutzer, zugang))
         app.include_router(eingang.router(eintrag_fuer, g, nutzer, zugang.config.public_url, mail_adresse))
+        zugang.launchpad_line(app, lambda user: _launchpad_zeile(nutzer, user.id))  # only with LAUNCHPAD_KEY
     return app
+
+
+def _launchpad_zeile(nutzer: Nutzer, user_id: str) -> str | None:
+    """The line of Offen for the Launchpad. Only reads: no folder for a person without
+    tickets, no delay check."""
+    ordner = nutzer.ordner_bestehend(user_id)
+    if ordner is None or not (ordner / "ticketdepot.sqlite").is_file():
+        return None
+    return offen_zeile(nutzer.fuer(user_id).api.overview()["summary"])
 
 
 def _eintrag_fuer(*, nutzer: Nutzer | None, fest: Eintrag | None) -> Callable[[Request], Eintrag]:

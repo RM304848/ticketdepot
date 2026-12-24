@@ -35,6 +35,10 @@ PUBLIC_PREFIXES = ("/icons/", "/auth/", "/gefuehl/static/", "/statisch/", "/kale
 EINGANG = "/eingang"
 
 
+#: The Launchpad's line (zugang, only with LAUNCHPAD_KEY): it checks its own key. GET only.
+LAUNCHPAD = "/launchpad/zeile"
+
+
 def hosted(env: Mapping[str, str] | None = None) -> bool:
     env = os.environ if env is None else env
     return env.get("TICKETDEPOT_LOGIN", "").strip() == "pocket-id"
@@ -51,6 +55,8 @@ def zugang(daten: Path, env: Mapping[str, str] | None = None):
 def is_public(path: str, method: str = "GET") -> bool:
     if path == EINGANG:
         return method == "POST"
+    if path == LAUNCHPAD:
+        return method == "GET"
     return path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES)
 
 
