@@ -6,9 +6,10 @@ even downloaded. The sender counts for nothing. From the mail only the PDF attac
 also those of a mail forwarded as an attachment; subject, text and file names are never shown,
 logged or used as a path. Nothing is answered, deleted or marked (the folder is opened read-only).
 
+Only the mails of the last 30 days are searched, their address headers 200 at a time.
 Once per mail: `<daten>/postfach.json` keeps the UIDs that are done, per folder and UIDVALIDITY.
-A UID is written after its import, so a crash imports it again (harmless, the import knows the
-ticket). A mail the server or the disk could not deliver stays open for the next round; a mail
+A UID of ours is written right after its import, so a crash imports it again (harmless, the
+import knows the ticket); the others once per batch. A mail the server or the disk could not deliver stays open for the next round; a mail
 that is broken itself is done, and neither holds up the ones after it.
 """
 
@@ -26,6 +27,7 @@ import threading
 from collections import Counter, defaultdict
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from datetime import timedelta
 from email.utils import getaddresses
 
 from .. import api as api_module
@@ -36,6 +38,9 @@ from .sicherheit import StartRefused
 MAIL_LIMIT = eingang.SHARE_LIMIT  # a whole mail; bigger ones are not downloaded
 EMPFAENGER = ("To", "Cc", "Delivered-To", "X-Original-To")
 STAND = "postfach.json"
+TAGE = 30  # older mails are not looked at: a normal inbox holds many thousands
+STAPEL = 200  # address headers fetched with one command
+MONATE = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")  # IMAP
 NOETIG = ("TICKETDEPOT_IMAP_HOST", "TICKETDEPOT_IMAP_USER", "TICKETDEPOT_IMAP_PASSWORD",
           "TICKETDEPOT_MAIL_ADRESSE")
 log = logging.getLogger(__name__)
@@ -118,7 +123,7 @@ class Postfach:
             log.warning("Postfach nicht abgerufen (%s).", type(fehler).__name__)
 
     def runde(self) -> None:
-        """Reads every mail that is not done yet."""
+        """Reads every mail of the last TAGE days that is not done yet."""
         imap = self._verbinde(self.einst)
         ergebnisse: defaultdict[str, Counter] = defaultdict(Counter)  # per person
         try:
@@ -126,25 +131,16 @@ class Postfach:
             ordner = self.einst.ordner.replace("\\", "\\\\").replace('"', '\\"')
             _ok(imap.select(f'"{ordner}"', readonly=True))
             fach = f"{self.einst.ordner}:{imap.response('UIDVALIDITY')[1][0]!r}"
-            uids = [int(u) for u in _ok(imap.uid("SEARCH", None, "ALL"))[0].split()]
+            seit = api_module._now() - timedelta(days=TAGE)
+            datum = f"{seit.day:02d}-{MONATE[seit.month - 1]}-{seit.year}"
+            uids = [int(u) for u in _ok(imap.uid("SEARCH", None, "SINCE", datum))[0].split()]
             stand = self._nutzer.basis / STAND
             fertig = _fertig(stand, fach) & set(uids)
-            for uid in uids:
-                if uid in fertig or self._ende.is_set():
-                    continue
-                try:
-                    self._mail(imap, uid, ergebnisse)
-                except (imaplib.IMAP4.abort, ConnectionError, TimeoutError, ssl.SSLError):
-                    raise  # the connection is gone: all the rest waits for the next round
-                except (imaplib.IMAP4.error, OSError, sqlite3.Error) as fehler:
-                    log.warning("Eine Mail kommt beim nächsten Abruf wieder (%s).",
-                                type(fehler).__name__)
-                    continue
-                except Exception as fehler:  # the mail itself is broken: not again
-                    log.warning("Eine Mail war nicht lesbar (%s).", type(fehler).__name__)
-                fertig.add(uid)
-                eingang.schreiben(self._nutzer.basis, STAND,
-                                  json.dumps({"fach": fach, "fertig": sorted(fertig)}))
+            offen = [u for u in uids if u not in fertig]
+            for anfang in range(0, len(offen), STAPEL):
+                if self._ende.is_set():
+                    break
+                self._stapel(imap, offen[anfang:anfang + STAPEL], fertig, fach, ergebnisse)
         finally:
             self._melden(ergebnisse)
             try:
@@ -152,22 +148,63 @@ class Postfach:
             except Exception:  # the connection is already gone
                 pass
 
-    def _mail(self, imap: imaplib.IMAP4, uid: int, ergebnisse: defaultdict[str, Counter]) -> None:
+    def _stapel(self, imap: imaplib.IMAP4, uids: list[int], fertig: set[int], fach: str,
+                ergebnisse: defaultdict[str, Counter]) -> None:
+        """Adds what is done to `fertig` and writes it: after each mail of ours at once, for
+        the others once at the end (reading their headers again after a crash costs nothing)."""
+        koepfe = self._koepfe(imap, uids)
+        ungeschrieben = False
+        for uid in uids:
+            if uid not in koepfe or self._ende.is_set():  # deleted, or the server did not give it
+                continue
+            meta, kopf = koepfe[uid]
+            wer: list[str] = []
+            try:
+                wer = self._empfaenger(email.message_from_bytes(kopf))
+                if wer:
+                    self._mail(imap, uid, meta, wer, ergebnisse)
+            except (imaplib.IMAP4.abort, ConnectionError, TimeoutError, ssl.SSLError):
+                raise  # the connection is gone: all the rest waits for the next round
+            except (imaplib.IMAP4.error, OSError, sqlite3.Error) as fehler:
+                log.warning("Eine Mail kommt beim nächsten Abruf wieder (%s).", type(fehler).__name__)
+                continue
+            except Exception as fehler:  # the mail itself is broken: not again
+                log.warning("Eine Mail war nicht lesbar (%s).", type(fehler).__name__)
+            fertig.add(uid)
+            ungeschrieben = True
+            if wer:
+                self._merken(fach, fertig)
+                ungeschrieben = False
+        if ungeschrieben:
+            self._merken(fach, fertig)
+
+    def _merken(self, fach: str, fertig: set[int]) -> None:
+        eingang.schreiben(self._nutzer.basis, STAND, json.dumps({"fach": fach, "fertig": sorted(fertig)}))
+
+    def _koepfe(self, imap: imaplib.IMAP4, uids: list[int]) -> dict[int, tuple[bytes, bytes]]:
+        """Size and address headers of these mails. A server that refuses the batch is asked
+        for one after the other, so one broken mail does not hold up the rest."""
         felder = " ".join(name.upper() for name in EMPFAENGER)
-        meta, kopf = _abruf(imap, uid, f"(RFC822.SIZE BODY.PEEK[HEADER.FIELDS ({felder})])")
-        if kopf is None:
-            return  # deleted in the meantime
-        wer = self._empfaenger(email.message_from_bytes(kopf))
-        if not wer:
-            return
+        try:
+            return _abruf(imap, uids, f"(RFC822.SIZE BODY.PEEK[HEADER.FIELDS ({felder})])")
+        except imaplib.IMAP4.abort:
+            raise
+        except imaplib.IMAP4.error as fehler:
+            if len(uids) == 1:
+                log.warning("Eine Mail kommt beim nächsten Abruf wieder (%s).", type(fehler).__name__)
+                return {}
+            return {uid: kopf for u in uids for uid, kopf in self._koepfe(imap, [u]).items()}
+
+    def _mail(self, imap: imaplib.IMAP4, uid: int, meta: bytes, wer: list[str],
+              ergebnisse: defaultdict[str, Counter]) -> None:
         if int(re.search(rb"RFC822\.SIZE (\d+)", meta)[1]) > MAIL_LIMIT:  # before the download
             for person in wer:
                 ergebnisse[person]["zu_gross"] += 1
             return
-        _, roh = _abruf(imap, uid, "(BODY.PEEK[])")
-        if roh is None:
-            return
-        pdfs = list(_pdfs(email.message_from_bytes(roh)))
+        antwort = _abruf(imap, [uid], "(BODY.PEEK[])")
+        if uid not in antwort:
+            return  # deleted in the meantime
+        pdfs = list(_pdfs(email.message_from_bytes(antwort[uid][1])))
         for person in wer:
             eintrag = self._nutzer.fuer(person)
             zahlen = eingang.importiere(eintrag.api, pdfs)
@@ -200,14 +237,22 @@ def _ok(antwort: tuple):
     return daten
 
 
-def _abruf(imap: imaplib.IMAP4, uid: int, was: str) -> tuple[bytes, bytes | None]:
-    """A FETCH of one mail: (the words around the literal, the literal or None if it is gone)."""
-    daten = _ok(imap.uid("FETCH", str(uid), was))
-    teile = [t for t in daten if isinstance(t, tuple)]
-    if not teile:
-        return b"", None
-    meta = teile[0][0] + b" ".join(t for t in daten if isinstance(t, bytes))
-    return meta, teile[0][1]
+def _abruf(imap: imaplib.IMAP4, uids: list[int], was: str) -> dict[int, tuple[bytes, bytes]]:
+    """A FETCH of these mails: per UID (the words around the literal, the literal). Each answer
+    is read by the UID in it, which may stand before or after the literal, not by its place."""
+    daten = _ok(imap.uid("FETCH", ",".join(map(str, uids)), was))
+    saetze: list[list[bytes]] = []  # [words before, literal, words after]
+    for teil in daten:
+        if isinstance(teil, tuple):
+            saetze.append([*teil])
+        elif isinstance(teil, bytes) and saetze and len(saetze[-1]) == 2:
+            saetze[-1].append(teil)
+    antworten = {}
+    for vorne, literal, *hinten in saetze:
+        meta = b" ".join([vorne, *hinten])
+        if uid := re.search(rb"\bUID (\d+)", meta):
+            antworten[int(uid[1])] = (meta, literal)
+    return antworten
 
 
 def _pdfs(mail: email.message.Message):

@@ -9,6 +9,7 @@ import re
 import ssl
 import time
 import types
+from datetime import datetime
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -17,6 +18,7 @@ import pytest
 pytest.importorskip("zugang")
 from fastapi.testclient import TestClient  # noqa: E402
 
+from ticketdepot import api as api_module  # noqa: E402
 from ticketdepot.api import Api  # noqa: E402
 from ticketdepot.web import create_app, eingang, postfach  # noqa: E402
 from ticketdepot.web.anmeldung import zugang  # noqa: E402
@@ -54,6 +56,8 @@ class FakeImap:
         self.kaputt: set[int] = set()  # Abruf der ganzen Mail: der Server antwortet NO
         self.abbruch: set[int] = set()  # Abruf der ganzen Mail: Verbindung weg
         self.readonly = None
+        self.kopf_kaputt: set[int] = set()  # jeder Kopf-Abruf mit dieser UID: NO
+        self.befehle: list[tuple] = []  # alle UID-Befehle
 
     def neu(self, mail):
         self.mails[max(self.mails, default=0) + 1] = mail
@@ -69,22 +73,29 @@ class FakeImap:
         return code, [self.uidvalidity]
 
     def uid(self, befehl, *args):
+        self.befehle.append((befehl, *args))
         if befehl == "SEARCH":
             return "OK", [" ".join(map(str, sorted(self.mails))).encode()]
         assert befehl == "FETCH"
-        uid, teile = int(args[0]), args[1]
-        mail = self.mails[uid]
+        uids, teile = [int(u) for u in args[0].split(",")], args[1]
         if "HEADER.FIELDS" in teile:
-            kopf = re.split(rb"\r?\n\r?\n", mail, maxsplit=1)[0] + b"\r\n\r\n"
-            groesse = self.groesse.get(uid, len(mail))
-            return "OK", [(f"1 (UID {uid} BODY[HEADER.FIELDS (TO)] {{{len(kopf)}}}".encode(), kopf),
-                          f" RFC822.SIZE {groesse})".encode()]
+            if self.kopf_kaputt & set(uids):
+                return "NO", [b"cannot fetch"]
+            daten = []
+            for uid in reversed(uids):  # the server chooses the order of answers and of words
+                kopf = re.split(rb"\r?\n\r?\n", self.mails[uid], maxsplit=1)[0] + b"\r\n\r\n"
+                groesse = self.groesse.get(uid, len(self.mails[uid]))
+                vorne, hinten = (f"UID {uid} ", "") if uid % 2 else ("", f" UID {uid}")
+                daten += [(f"9 ({vorne}BODY[HEADER.FIELDS (TO)] {{{len(kopf)}}}".encode(), kopf),
+                          f" RFC822.SIZE {groesse}{hinten})".encode()]
+            return "OK", daten
+        (uid,) = uids
         if uid in self.abbruch:
             raise imaplib.IMAP4.abort("socket error")
         if uid in self.kaputt:
             return "NO", [b"cannot fetch"]
         self.geladen.append(uid)
-        return "OK", [(f"1 (UID {uid} BODY[] {{{len(mail)}}}".encode(), mail), b")"]
+        return "OK", [(f"9 (UID {uid} BODY[] {{{len(self.mails[uid])}}}".encode(), self.mails[uid]), b")"]
 
     def logout(self):
         return "BYE", []
@@ -336,6 +347,59 @@ def test_tls_with_a_checked_certificate(monkeypatch):
     ctx = gesehen["ssl_context"]
     assert (gesehen["host"], gesehen["port"]) == ("imap.example.test", 993)
     assert ctx.check_hostname and ctx.verify_mode == ssl.CERT_REQUIRED and gesehen["timeout"]
+
+
+def test_a_big_mailbox_costs_few_calls(welt, monkeypatch):
+    an = adresse(welt, welt.a)
+    fremd = mail("jemand@example.test")
+    for _ in range(5000):
+        welt.imap.neu(fremd)
+    welt.imap.mails[1234] = mail(an, ("t.pdf", PDF_1))
+    welt.imap.mails[4321] = mail(an, ("t.pdf", PDF_2))
+    geschrieben = []
+    echt = eingang.schreiben
+    monkeypatch.setattr(eingang, "schreiben", lambda o, datei, inhalt: (
+        geschrieben.append(datei), echt(o, datei, inhalt)))
+    welt.abholer.runde()
+    befehle = [b[0] for b in welt.imap.befehle]
+    assert (befehle.count("SEARCH"), befehle.count("FETCH")) == (1, 25 + 2)
+    assert geschrieben.count("postfach.json") == 25 + 2
+    assert welt.imap.geladen == [1234, 4321]
+    assert auftraege(welt, welt.a) == {"900000000101", "900000000202"}
+    welt.imap.befehle.clear()
+    geschrieben.clear()
+    welt.abholer.runde()
+    assert [b[0] for b in welt.imap.befehle] == ["SEARCH"] and geschrieben == []
+
+
+def test_an_import_is_remembered_at_once(welt, monkeypatch):
+    an = adresse(welt, welt.a)
+    welt.imap.neu(mail(an, ("t.pdf", PDF_1)))
+    welt.imap.neu(mail(an, ("t.pdf", PDF_2)))
+    welt.imap.abbruch.add(2)  # gone in the middle of the batch
+    with pytest.raises(imaplib.IMAP4.abort):
+        welt.abholer.runde()
+    welt.imap.abbruch.clear()
+    welt.abholer.runde()
+    assert welt.imap.geladen == [1, 2]
+
+
+def test_only_the_last_30_days_are_searched(welt, monkeypatch):
+    monkeypatch.setattr(api_module, "_now", lambda: datetime(2027, 1, 14, 0, 30))
+    welt.abholer.runde()
+    assert welt.imap.befehle == [("SEARCH", None, "SINCE", "15-Dec-2026")]
+
+
+def test_a_mail_whose_header_cannot_be_fetched_does_not_block_its_batch(welt):
+    an = adresse(welt, welt.a)
+    welt.imap.neu(mail(an, ("t.pdf", PDF_2)))
+    welt.imap.neu(mail(an, ("t.pdf", PDF_1)))
+    welt.imap.kopf_kaputt.add(1)
+    welt.abholer.runde()
+    assert auftraege(welt, welt.a) == {"900000000101"}
+    welt.imap.kopf_kaputt.clear()
+    welt.abholer.runde()
+    assert auftraege(welt, welt.a) == {"900000000101", "900000000202"}
 
 
 # ----------------------------------------------------------------- Einstellungen

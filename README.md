@@ -88,7 +88,8 @@ Plus-Adressen zustellen.
 | `TICKETDEPOT_IMAP_ORDNER` | Ordner (nur ASCII) | `INBOX` |
 | `TICKETDEPOT_MAIL_MINUTEN` | Abstand zwischen zwei Abrufen | `5` |
 
-Ohne Host, Anmeldename, Passwort und Adresse gibt es die Mail-Funktion nicht. Gelesen werden
+Ohne Host, Anmeldename, Passwort und Adresse gibt es die Mail-Funktion nicht. Gesucht wird nur
+in den Mails der letzten 30 Tage. Gelesen werden
 nur PDF-Anhänge (auch aus einer als Anhang weitergeleiteten Mail) aus Mails bis 40 MB. Die
 Mails bleiben ungeändert im Postfach; welche erledigt sind, steht in `postfach.json` im
 Datenordner. Ein eigenes Postfach nur dafür ist sinnvoll: Wer es betreibt, sieht die Mails.
