@@ -38,6 +38,8 @@ class Laufzeit:
         host = os.environ.get("TICKETDEPOT_HOST", "127.0.0.1")
         self.zugang = _zugang(host) if anmeldung.hosted() else None
         self.mitteilungen = None  # the daily push run, hosted only (web/melde.py)
+        self.postfach = None  # tickets by mail, hosted only and only when set (web/postfach.py)
+        mail = None
         if self.zugang is None:
             check_listen(host)
             if api is None:
@@ -50,12 +52,15 @@ class Laufzeit:
             self.nutzer.vorhandene_oeffnen()
             from . import melde  # the push part is only on the home server
             self.mitteilungen = melde.Taeglich(self.nutzer, self.zugang.config.public_url)
+            from . import postfach
+            if mail := postfach.aus_env():
+                self.postfach = postfach.Postfach(mail, self.nutzer)
         self.extra_hosts = extra_hosts()
         self._socket = _bind(host, port)
         self.port = self._socket.getsockname()[1]
         app = create_app(self.api, token=self.token, port=self.port, hosts=self.extra_hosts,
                          quit_soon=self.quit_soon, zugang=self.zugang, verspaetungen=True,
-                         nutzer=self.nutzer)
+                         nutzer=self.nutzer, mail_adresse=mail.adresse if mail else None)
         if self.nutzer is None:
             self.arbeiter = app.state.arbeiter
         # Fixed loop and protocol: no optional speed-ups picked at runtime, which keeps the
@@ -77,6 +82,8 @@ class Laufzeit:
             arbeiter.anstossen(api.due_checks())  # delays of journeys over since the last start
         if self.mitteilungen is not None:
             self.mitteilungen.starten()
+        if self.postfach is not None:
+            self.postfach.starten()
         try:
             self._server.run(sockets=[self._socket])
         finally:
@@ -90,6 +97,8 @@ class Laufzeit:
     def shutdown(self) -> None:
         if self.mitteilungen is not None:
             self.mitteilungen.beenden()
+        if self.postfach is not None:
+            self.postfach.beenden()
         self._server.should_exit = True
         if self._started.is_set():
             self._stopped.wait()

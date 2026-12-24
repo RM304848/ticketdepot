@@ -2,7 +2,8 @@
 (web/shell.py, web/seiten.py), forms that change a journey (web/aktionen.py), and HTMX.
 
 Checks on every request: web/sicherheit.py. Login on the home server: web/anmeldung.py.
-Downloads: web/downloads.py. The share sheet upload: web/teilen.py. Delays fetched in the
+Downloads: web/downloads.py. The share sheet upload: web/teilen.py. Mail and the iPhone
+shortcut on the home server: web/postfach.py, web/eingang.py. Delays fetched in the
 background: web/arbeiter.py. Starting and stopping: web/laufzeit.py.
 
 Every route gets its Api and Arbeiter from `eintrag_fuer(request)` (below), never from
@@ -26,12 +27,13 @@ from .nutzer import Eintrag, Nutzer
 
 def create_app(api: Api | None, *, token: str, port: int, hosts: tuple[str, ...] = (),
                quit_soon: Callable[[], None] = lambda: None, zugang=None,
-               verspaetungen: bool = False, nutzer: Nutzer | None = None) -> FastAPI:
+               verspaetungen: bool = False, nutzer: Nutzer | None = None,
+               mail_adresse: str | None = None) -> FastAPI:
     """Desktop app (`zugang` None): `api` is the one Api for everyone; `verspaetungen`
     fetches delays in the background (off in tests: no network).
     Home server (`zugang` a Zugang): `nutzer` is the register with one Api and Arbeiter
     per signed-in person, and `api` must be None. The register carries its own
-    `verspaetungen` setting."""
+    `verspaetungen` setting. `mail_adresse`: the mailbox of web/postfach.py, if mail is on."""
     hosted = zugang is not None
     if hosted and (nutzer is None or api is not None):
         raise ValueError("Gehostet: nutzer (das Register) und kein api.")
@@ -41,7 +43,8 @@ def create_app(api: Api | None, *, token: str, port: int, hosts: tuple[str, ...]
     if hosted:
         anmeldung.install(app, zugang)
     sicherheit.install(app, token=token, port=port, hosts=hosts,
-                       ursprung_wege=sicherheit.PUSH_WEGE if hosted else ())  # added last: runs first
+                       ursprung_wege=sicherheit.PUSH_WEGE if hosted else (),
+                       ohne_token=(anmeldung.EINGANG,) if hosted else ())  # added last: runs first
 
     if hosted:
         app.state.nutzer = nutzer
@@ -74,9 +77,11 @@ def create_app(api: Api | None, *, token: str, port: int, hosts: tuple[str, ...]
     app.include_router(aktionen.router(eintrag_fuer, g, quit_soon=quit_soon))
     app.include_router(downloads.router(eintrag_fuer))
     app.include_router(teilen.router(eintrag_fuer))
-    if hosted:  # the desktop app has no calendar subscription and no push
+    if hosted:  # the desktop app has no calendar subscription, no push and no mail or key upload
+        from . import eingang
         app.include_router(kalenderabo.router(eintrag_fuer, g, nutzer, zugang.config.public_url))
         app.include_router(melde.router(eintrag_fuer, g, nutzer, zugang))
+        app.include_router(eingang.router(eintrag_fuer, g, nutzer, zugang.config.public_url, mail_adresse))
     return app
 
 

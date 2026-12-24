@@ -51,6 +51,13 @@ class Nutzer:
             return None
         return ordner if ordner.is_dir() else None
 
+    def ordner_alle(self) -> list[Path]:
+        """Every person's folder there is. Creates and opens nothing."""
+        wurzel = self.basis / "nutzer"
+        if not wurzel.is_dir():
+            return []
+        return [o for name in sorted(p.name for p in wurzel.iterdir()) if (o := self.ordner_bestehend(name))]
+
     def alle(self) -> list[Eintrag]:
         """Every entry opened so far."""
         with self._lock:

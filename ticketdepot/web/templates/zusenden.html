@@ -1,0 +1,60 @@
+{#- Tickets per Mail and from the iPhone share sheet: switch on, renew, stop (web/eingang.py). -#}
+{% extends "seite.html" %}
+{% import "gefuehl/komponenten.html" as k %}
+
+{% block kopf %}{{ super() }}<script src="{{ td_js_url }}" defer></script>{% endblock %}
+
+{% macro kopieren(wert) -%}
+<button class="gf-knopf gf-knopf--zweit td-kopieren" type="button" data-kopieren="{{ wert }}" hidden>Kopieren</button>
+{%- endmacro %}
+
+{% macro formular(ziel, text, variante="zweit") -%}
+<form method="post" action="{{ ziel }}">
+  <input type="hidden" name="_token" value="{{ td_token }}">
+  {{ k.knopf(text, variante=variante) }}
+</form>
+{%- endmacro %}
+
+{% block inhalt %}
+{%- if mail %}
+<h2>Per Mail</h2>
+{%- if adresse %}
+<p>Leite die Mail mit dem Ticket an deine Adresse weiter. Die PDF kommt nach ein paar Minuten von selbst an.</p>
+<div class="gf-feld">
+  <label for="adresse">Deine Mail-Adresse</label>
+  <input id="adresse" type="text" readonly value="{{ adresse }}" onfocus="this.select()">
+</div>
+<p>{{ kopieren(adresse) }}</p>
+<p class="gf-leise">{% if stand %}Zuletzt {{ stand.datum }}, {{ stand.text }}{% else %}Noch keine Mail angekommen.{% endif %}</p>
+<p class="gf-leise">Wer die Adresse kennt, kann dir Tickets schicken, aber nichts lesen. „Erneuern“ macht die alte Adresse sofort ungültig.</p>
+{{ formular("/zusenden/adresse/erneuern", "Erneuern") }}
+{{ formular("/zusenden/adresse/beenden", "Abschalten") }}
+{%- else %}
+<p>Du bekommst eine eigene Mail-Adresse. Was du dorthin weiterleitest, liest Ticketdepot ein.</p>
+{{ formular("/zusenden/adresse/erneuern", "Adresse einschalten", "haupt") }}
+{%- endif %}
+{%- endif %}
+
+<h2>Vom iPhone teilen</h2>
+<p>Mit einem Kurzbefehl schickst du ein PDF aus dem Teilen-Menü an Ticketdepot. Er braucht diese Adresse und deinen Schlüssel.</p>
+<div class="gf-feld">
+  <label for="ziel">Adresse für den Kurzbefehl</label>
+  <input id="ziel" type="text" readonly value="{{ ziel }}" onfocus="this.select()">
+</div>
+<p>{{ kopieren(ziel) }}</p>
+{%- if neuer_schluessel %}
+<p><b>Dein Schlüssel. Er wird nur jetzt gezeigt.</b></p>
+<div class="gf-feld">
+  <label for="schluessel">Schlüssel</label>
+  <input id="schluessel" type="text" readonly value="{{ neuer_schluessel }}" onfocus="this.select()">
+</div>
+<p>{{ kopieren(neuer_schluessel) }}</p>
+{%- endif %}
+{%- if hat_schluessel %}
+<p class="gf-leise">Ein Schlüssel ist eingerichtet. „Erneuern“ macht den alten sofort ungültig.</p>
+{{ formular("/zusenden/schluessel/erneuern", "Schlüssel erneuern") }}
+{{ formular("/zusenden/schluessel/beenden", "Schlüssel abschalten") }}
+{%- else %}
+{{ formular("/zusenden/schluessel/erneuern", "Schlüssel erzeugen", "zweit" if mail else "haupt") }}
+{%- endif %}
+{% endblock %}

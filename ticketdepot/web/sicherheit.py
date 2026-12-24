@@ -13,6 +13,8 @@ Two exceptions need no token, only no foreign Origin:
   comes from. So /teilen takes requests without an Origin, or from our own page.
 - POST /gefuehl/praeferenz, gefuehl's colour-mode form, which carries no token. The
   most another site could do there is switch light and dark.
+On the home server POST /eingang (the iPhone shortcut, web/eingang.py) needs no token either,
+only no foreign Origin; it has its own key.
 On the home server the two push writes (POST /push/abo, DELETE /push/abo, POST /push/test)
 send no token either: melden.js sends them as a script. They need an own Origin instead
 (`ursprung_wege`, see web/melde.py): a missing or foreign one is 403. Nothing else changes.
@@ -61,9 +63,10 @@ def check_listen(host: str) -> None:
 
 
 def install(app: FastAPI, *, token: str, port: int, hosts: tuple[str, ...],
-            ursprung_wege: tuple[str, ...] = ()) -> None:
+            ursprung_wege: tuple[str, ...] = (), ohne_token: tuple[str, ...] = ()) -> None:
     """Adds the checks above, and the headers every answer carries, to `app`.
-    `ursprung_wege`: paths that take a write without the token, but only with an own Origin."""
+    `ursprung_wege`: paths that take a write without the token, but only with an own Origin.
+    `ohne_token`: more paths without token, like WITHOUT_TOKEN."""
     allowed_hosts = (f"127.0.0.1:{port}", f"localhost:{port}", *hosts)
     own_origins = (f"http://127.0.0.1:{port}", f"http://localhost:{port}",
                    *(f"https://{h}" for h in hosts if ":" not in h))
@@ -79,7 +82,7 @@ def install(app: FastAPI, *, token: str, port: int, hosts: tuple[str, ...],
             if request.url.path in ursprung_wege:
                 if origin not in own_origins:  # no Origin at all, or a foreign one
                     return PlainTextResponse("Forbidden", 403)
-            elif request.url.path not in WITHOUT_TOKEN and not secrets.compare_digest(
+            elif request.url.path not in (*WITHOUT_TOKEN, *ohne_token) and not secrets.compare_digest(
                     (await _token(request)).encode(), token.encode()):
                 stale = {"HX-Refresh": "true"} if request.headers.get("hx-request") else None
                 return PlainTextResponse("Forbidden", 403, headers=stale)

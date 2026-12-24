@@ -1,6 +1,6 @@
 // Two improvements on top of pages that work without it:
-// - copy buttons on the claim page (/fahrt/{id}/antrag); without JavaScript they stay hidden
-//   and the values are plain text to select;
+// - copy buttons on the claim page (/fahrt/{id}/antrag) and on /zusenden; without JavaScript
+//   they stay hidden and the values are plain text to select;
 // - PDFs dropped anywhere on the import page (/import) go into its form and are sent.
 "use strict";
 

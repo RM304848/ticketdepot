@@ -31,6 +31,10 @@ PUBLIC_PATHS = ("/healthz", "/api/ping", "/manifest.json", "/manifest.webmanifes
 PUBLIC_PREFIXES = ("/icons/", "/auth/", "/gefuehl/static/", "/statisch/", "/kalender/")
 
 
+#: The one write without a login: the iPhone shortcut, which has its own key (web/eingang.py).
+EINGANG = "/eingang"
+
+
 def hosted(env: Mapping[str, str] | None = None) -> bool:
     env = os.environ if env is None else env
     return env.get("TICKETDEPOT_LOGIN", "").strip() == "pocket-id"
@@ -44,7 +48,9 @@ def zugang(daten: Path, env: Mapping[str, str] | None = None):
                   env=os.environ if env is None else env)
 
 
-def is_public(path: str) -> bool:
+def is_public(path: str, method: str = "GET") -> bool:
+    if path == EINGANG:
+        return method == "POST"
     return path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES)
 
 
@@ -55,7 +61,7 @@ def install(app: FastAPI, z) -> None:
 
     @app.middleware("http")
     async def anmeldung(request: Request, call_next):
-        if is_public(request.url.path):
+        if is_public(request.url.path, request.method):
             return await call_next(request)
         try:
             identity = z.require(request)

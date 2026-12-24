@@ -7,6 +7,8 @@ GitHub-Release (`packaging/release_notes.py`), ohne ihn bricht der Release ab.
 
 ## Unveröffentlicht
 
+- **Tickets per Mail** (Heimserver, wenn ein Postfach eingerichtet ist): Ticket-Mail an deine eigene Adresse weiterleiten, die PDF wird von selbst eingelesen. Die Adresse findest du unter „Tickets zusenden“ im Kontomenü.
+- **Vom iPhone teilen** (Heimserver): Mit einem Kurzbefehl schickst du PDFs aus dem Teilen-Menü an Ticketdepot. Den Schlüssel dafür gibt es ebenfalls unter „Tickets zusenden“.
 - **Hinweis im Vorrat:** Waren ab 60 min Verspätung angekündigt und der Zug hat danach aufgeholt, erinnert die Karte daran, dass du statt später zu fahren Geld zurück verlangen kannst.
 - **Mitteilungen** (Heimserver): Auf dem Gerät kommt eine Mitteilung, wenn ein Anspruch bereitliegt oder eine Fahrt wissen will, ob du gefahren bist. Einschalten unter „Mitteilungen“ im Kontomenü.
 - **Kalender abonnieren** (Heimserver): Deine offenen Fristen erscheinen als Termine in iPhone, Mac oder Google Kalender, mit einer eigenen Adresse, die ohne Anmeldung abrufbar ist und sich jederzeit ersetzen oder abschalten lässt.

@@ -103,6 +103,9 @@ OHNE_ID_MIT_DATEN = {
     ("POST", "/push/abo"),
     ("DELETE", "/push/abo"),
     ("POST", "/push/test"),
+    ("GET", "/zusenden"),  # web/eingang.py; die Mail-Adresse gibt es nur mit Postfach
+    ("POST", "/zusenden/schluessel/erneuern"),
+    ("POST", "/zusenden/schluessel/beenden"),
 }
 
 #: Ohne Anmeldung, aber mit dem Geheimnis der Person im Pfad (web/kalenderabo.py). Unbekanntes
@@ -111,6 +114,9 @@ OEFFENTLICH_MIT_GEHEIMNIS = {
     ("GET", "/kalender/{user_id}/{geheimnis}.ics"),
     ("HEAD", "/kalender/{user_id}/{geheimnis}.ics"),
 }
+
+#: Ohne Anmeldung, aber mit dem Schlüssel der Person im Kopf; test_zusenden.py prüft das Verhalten.
+OEFFENTLICH_MIT_SCHLUESSEL = {("POST", "/eingang")}
 
 #: Ohne Personendaten: öffentliche Pfade, Startseiten der Anmeldung (zugang), gefuehl-Hilfen, Ordner.
 OHNE_PERSONENDATEN = {
@@ -134,7 +140,7 @@ OHNE_PERSONENDATEN = {
     ("MOUNT", "/icons"),
 }
 
-TABELLEN = MIT_ID | OHNE_ID_MIT_DATEN | OHNE_PERSONENDATEN | OEFFENTLICH_MIT_GEHEIMNIS
+TABELLEN = MIT_ID | OHNE_ID_MIT_DATEN | OHNE_PERSONENDATEN | OEFFENTLICH_MIT_GEHEIMNIS | OEFFENTLICH_MIT_SCHLUESSEL
 
 #: Form-Inhalte für die Aktionen mit Fahrt-ID, damit die Prüfung der Felder nicht vorher greift.
 FORMULAR = {

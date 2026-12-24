@@ -41,13 +41,15 @@ ohne Browserleiste, mit eigenem Symbol.
   etwa aus der Mail oder dem DB Navigator. Ist die Anmeldung abgelaufen, erst anmelden
   und dann noch einmal teilen.
 - **iPhone:** Safari kann eine Web-App nicht ins Teilen-Menü eintragen. Dort
-  **Tickets hinzufügen** öffnen und das PDF aus der Dateien-App wählen.
+  **Tickets hinzufügen** öffnen und das PDF aus der Dateien-App wählen – oder auf dem
+  Heimserver den [Kurzbefehl](docs/iphone-kurzbefehl.md) einrichten.
 
 **Heimserver mit Pocket ID:** Ticketdepot meldet selbst an
 (`ticketdepot/web/anmeldung.py`, mit zugang): Mit `TICKETDEPOT_LOGIN=pocket-id` und den
 Einstellungen des Clients kommt nur hinein, wer in `app-ticketdepot-user` ist. Ohne
 Anmeldung sind nur `/healthz`, `/api/ping`, das Manifest, der Service Worker, die
-Offline-Seite und die Symbole erreichbar. Die Namen der Adresse erlaubt
+Offline-Seite, die Symbole, das Kalenderabo (mit seinem Geheimnis) und `POST /eingang`
+(mit dem Schlüssel der Person) erreichbar. Die Namen der Adresse erlaubt
 `TICKETDEPOT_HOSTS`. „Beenden“ und „Aus Downloads“ gibt es dort nicht; abmelden geht im
 Kontomenü.
 
@@ -66,6 +68,30 @@ Push-Dienst; ohne sie ist es die Adresse der App.
 in iPhone, Mac oder Google Kalender. Die Adresse ist geheim, funktioniert aber ohne
 Anmeldung: Wer sie kennt, sieht Strecke, Zug und Fristen. Sie lässt sich ersetzen oder
 abschalten.
+
+**Vom iPhone teilen:** Unter **Tickets zusenden** im Kontomenü einen Schlüssel erzeugen. Ein
+[Kurzbefehl](docs/iphone-kurzbefehl.md) schickt PDFs damit an `POST /eingang`
+(`Authorization: Bearer <schlüssel>`, Formularfeld `pdf`). Gespeichert wird nur der Hash.
+
+**Tickets per Mail** (nur Heimserver, aus, solange nichts gesetzt ist): Ticketdepot liest ein
+Postfach per IMAP über TLS. Jede Person schaltet unter **Tickets zusenden** ihre eigene Adresse
+`name+<geheimnis>@domain` ein und leitet Ticket-Mails dorthin weiter. Der Anbieter muss
+Plus-Adressen zustellen.
+
+| Variable | Bedeutung | Standard |
+|---|---|---|
+| `TICKETDEPOT_IMAP_HOST` | IMAP-Server | – |
+| `TICKETDEPOT_IMAP_PORT` | Port für IMAP mit TLS | `993` |
+| `TICKETDEPOT_IMAP_USER` | Anmeldename | – |
+| `TICKETDEPOT_IMAP_PASSWORD` | Passwort, am besten ein App-Passwort | – |
+| `TICKETDEPOT_MAIL_ADRESSE` | Adresse des Postfachs, `name@domain` ohne `+`, Name höchstens 31 Zeichen | – |
+| `TICKETDEPOT_IMAP_ORDNER` | Ordner (nur ASCII) | `INBOX` |
+| `TICKETDEPOT_MAIL_MINUTEN` | Abstand zwischen zwei Abrufen | `5` |
+
+Ohne Host, Anmeldename, Passwort und Adresse gibt es die Mail-Funktion nicht. Gelesen werden
+nur PDF-Anhänge (auch aus einer als Anhang weitergeleiteten Mail) aus Mails bis 40 MB. Die
+Mails bleiben ungeändert im Postfach; welche erledigt sind, steht in `postfach.json` im
+Datenordner. Ein eigenes Postfach nur dafür ist sinnvoll: Wer es betreibt, sieht die Mails.
 
 `POST /teilen` braucht kein Token der Seite, nimmt aber nur Formulare ohne `Origin` oder
 von der eigenen Adresse an; eine fremde Webseite wird abgelehnt, ebenso jeder fremde
