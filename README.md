@@ -92,7 +92,11 @@ Ohne Host, Anmeldename, Passwort und Adresse gibt es die Mail-Funktion nicht. Ge
 in den Mails der letzten 30 Tage. Gelesen werden
 nur PDF-Anhänge (auch aus einer als Anhang weitergeleiteten Mail) aus Mails bis 40 MB. Die
 Mails bleiben ungeändert im Postfach; welche erledigt sind, steht in `postfach.json` im
-Datenordner. Ein eigenes Postfach nur dafür ist sinnvoll: Wer es betreibt, sieht die Mails.
+Datenordner.
+
+**Nimm ein eigenes Postfach nur dafür, nicht deinen normalen Posteingang:** Mit dem Passwort
+in den Einstellungen lässt sich das ganze Postfach lesen. Ticketdepot fasst nur Mails an die
+persönlichen Adressen an, aber wer an die Einstellungen kommt, kann alles lesen.
 
 `POST /teilen` braucht kein Token der Seite, nimmt aber nur Formulare ohne `Origin` oder
 von der eigenen Adresse an; eine fremde Webseite wird abgelehnt, ebenso jeder fremde
